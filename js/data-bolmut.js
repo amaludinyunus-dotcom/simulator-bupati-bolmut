@@ -19,7 +19,15 @@ BolmutSim.Data = (function () {
       capital: "Dalapuli",
       desaCount: 22,
       kelCount: 0,
-      sampleDesa: ["Dalapuli", "Buko", "Tontulow", "Tombulang", "Tanjung Sidupa", "Kayuogu", "Padango", "Busato"],
+      sampleDesa: ["Dalapuli", "Dalapuli Barat", "Dalapuli Timur", "Buko", "Buko Utara", "Tontulow", "Tombulang", "Tanjung Sidupa", "Kayuogu", "Padango", "Busato", "Duini"],
+      desas: [
+        { name: "Dalapuli", tag: "coastal" }, { name: "Dalapuli Barat", tag: "coastal" },
+        { name: "Dalapuli Timur", tag: "coastal" }, { name: "Buko", tag: "inland" },
+        { name: "Buko Utara", tag: "inland" }, { name: "Tontulow", tag: "coastal" },
+        { name: "Tombulang", tag: "agri" }, { name: "Tanjung Sidupa", tag: "coastal" },
+        { name: "Kayuogu", tag: "agri" }, { name: "Padango", tag: "inland" },
+        { name: "Busato", tag: "agri" }, { name: "Duini", tag: "coastal" }
+      ],
       priority: "Abrasi pesisir & akses jembatan penghubung desa",
       character: "Pesisir barat berbatasan langsung dengan Provinsi Gorontalo; kaya hasil laut & kelapa.",
       baseColor: "#d9e7c3",
@@ -35,7 +43,15 @@ BolmutSim.Data = (function () {
       isCountyCapital: true,
       desaCount: 15,
       kelCount: 0,
-      sampleDesa: ["Boroko", "Boroko Timur", "Boroko Utara", "Kuala", "Inomunga", "Bigo", "Pontak", "Komus II"],
+      sampleDesa: ["Boroko", "Boroko Timur", "Boroko Utara", "Kuala", "Kuala Utara", "Inomunga", "Bigo", "Bigo Selatan", "Pontak", "Komus II", "Soligir", "Gihang"],
+      desas: [
+        { name: "Boroko", tag: "coastal" }, { name: "Boroko Timur", tag: "coastal" },
+        { name: "Boroko Utara", tag: "coastal" }, { name: "Kuala", tag: "coastal" },
+        { name: "Kuala Utara", tag: "coastal" }, { name: "Inomunga", tag: "inland" },
+        { name: "Bigo", tag: "agri" }, { name: "Bigo Selatan", tag: "agri" },
+        { name: "Pontak", tag: "inland" }, { name: "Komus II", tag: "agri" },
+        { name: "Soligir", tag: "inland" }, { name: "Gihang", tag: "agri" }
+      ],
       priority: "Penataan Ibu Kota Boroko, layanan RSUD & air bersih",
       character: "Pusat pemerintahan Kabupaten Bolmut (Boroko), simpul perdagangan & wisata Batu Pinagut.",
       baseColor: "#cce2bc",
@@ -50,7 +66,15 @@ BolmutSim.Data = (function () {
       capital: "Bolangitang",
       desaCount: 18,
       kelCount: 0,
-      sampleDesa: ["Bolangitang I", "Jambusarang", "Talaga", "Iyok", "Paku", "Ollot", "Sonuo", "Tanjung Buaya"],
+      sampleDesa: ["Bolangitang", "Bolangitang I", "Bolangitang II", "Jambusarang", "Talaga", "Iyok", "Paku", "Ollot", "Keimanga", "Sonuo", "Tote", "Tanjung Buaya"],
+      desas: [
+        { name: "Bolangitang", tag: "inland" }, { name: "Bolangitang I", tag: "inland" },
+        { name: "Bolangitang II", tag: "inland" }, { name: "Jambusarang", tag: "coastal" },
+        { name: "Talaga", tag: "inland" }, { name: "Iyok", tag: "agri" },
+        { name: "Paku", tag: "coastal" }, { name: "Ollot", tag: "agri" },
+        { name: "Keimanga", tag: "inland" }, { name: "Sonuo", tag: "agri" },
+        { name: "Tote", tag: "coastal" }, { name: "Tanjung Buaya", tag: "coastal" }
+      ],
       priority: "Infrastruktur pasar tradisional & wisata pantai",
       character: "Sentra ekonomi tengah Bolmut dengan pesona Pantai Tanjung Buaya & perikanan tangkap.",
       baseColor: "#dbe9c7",
@@ -65,7 +89,15 @@ BolmutSim.Data = (function () {
       capital: "Bohabak I",
       desaCount: 20,
       kelCount: 0,
-      sampleDesa: ["Bohabak I", "Bohabak II", "Binjeita", "Binuanga", "Saleo", "Nagara", "Biontong", "Mokoditek"],
+      sampleDesa: ["Bohabak I", "Bohabak II", "Bohabak III", "Bohabak IV", "Binjeita", "Binjeita I", "Binuanga", "Saleo", "Nagara", "Biontong", "Mokoditek", "Nunuka"],
+      desas: [
+        { name: "Bohabak I", tag: "agri" }, { name: "Bohabak II", tag: "agri" },
+        { name: "Bohabak III", tag: "inland" }, { name: "Bohabak IV", tag: "inland" },
+        { name: "Binjeita", tag: "coastal" }, { name: "Binjeita I", tag: "coastal" },
+        { name: "Binuanga", tag: "coastal" }, { name: "Saleo", tag: "agri" },
+        { name: "Nagara", tag: "agri" }, { name: "Biontong", tag: "inland" },
+        { name: "Mokoditek", tag: "agri" }, { name: "Nunuka", tag: "inland" }
+      ],
       priority: "Jalan kantong produksi & hilirisasi kelapa/kopra",
       character: "Kawasan perkebunan kelapa, kakao, dan pesisir Pantai Tinangoha yang asri.",
       baseColor: "#cee3be",
@@ -80,7 +112,15 @@ BolmutSim.Data = (function () {
       capital: "Bintauna",
       desaCount: 15,
       kelCount: 1,
-      sampleDesa: ["Kel. Bintauna", "Bintauna Pantai", "Minanga", "Bunong", "Huntuk", "Kopi", "Padang", "Pimpi"],
+      sampleDesa: ["Kel. Bintauna", "Bintauna Pantai", "Minanga", "Bunong", "Huntuk", "Kopi", "Mome", "Padang", "Pimpi", "Talaga", "Voa'a"],
+      desas: [
+        { name: "Kel. Bintauna", tag: "inland" }, { name: "Bintauna Pantai", tag: "coastal" },
+        { name: "Minanga", tag: "coastal" }, { name: "Bunong", tag: "coastal" },
+        { name: "Huntuk", tag: "inland" }, { name: "Kopi", tag: "agri" },
+        { name: "Mome", tag: "agri" }, { name: "Padang", tag: "agri" },
+        { name: "Pimpi", tag: "inland" }, { name: "Talaga", tag: "inland" },
+        { name: "Voa'a", tag: "coastal" }
+      ],
       priority: "Dermaga nelayan, air bersih & wisata bahari",
       character: "Satu-satunya kecamatan dengan kelurahan (Kel. Bintauna) & pelabuhan pesisir bersejarah.",
       baseColor: "#dae8c6",
@@ -95,7 +135,15 @@ BolmutSim.Data = (function () {
       capital: "Sangkub I",
       desaCount: 16,
       kelCount: 0,
-      sampleDesa: ["Sangkub I", "Sangkub II", "Busisingo", "Sangtombolang", "Pangkusa", "Sidodadi", "Tombolango", "Mokusato"],
+      sampleDesa: ["Sangkub I", "Sangkub II", "Sangkub III", "Sangkub IV", "Sangkub Timur", "Busisingo", "Sangtombolang", "Pangkusa", "Sampiro", "Sidodadi", "Tombolango", "Mokusato"],
+      desas: [
+        { name: "Sangkub I", tag: "agri" }, { name: "Sangkub II", tag: "agri" },
+        { name: "Sangkub III", tag: "agri" }, { name: "Sangkub IV", tag: "inland" },
+        { name: "Sangkub Timur", tag: "coastal" }, { name: "Busisingo", tag: "inland" },
+        { name: "Sangtombolang", tag: "agri" }, { name: "Pangkusa", tag: "agri" },
+        { name: "Sampiro", tag: "inland" }, { name: "Sidodadi", tag: "agri" },
+        { name: "Tombolango", tag: "coastal" }, { name: "Mokusato", tag: "agri" }
+      ],
       priority: "Irigasi lumbung padi & penguatan jalan Trans Sulawesi",
       character: "Lumbung pangan utama Bolmut di perbatasan timur (Kab. Bolaang Mongondow).",
       baseColor: "#cde2bb",
@@ -303,6 +351,14 @@ BolmutSim.Data = (function () {
     return OPDS.find((o) => o.id === id) || OPDS[0];
   }
 
+  function randomDesa(kecId, tag) {
+    const k = getKecamatan(kecId);
+    const list = k.desas || (k.sampleDesa || []).map((n) => ({ name: n, tag: "inland" }));
+    const filtered = tag ? list.filter((d) => d.tag === tag) : list;
+    const pool = filtered.length ? filtered : list;
+    return pool[Math.floor(Math.random() * pool.length)].name;
+  }
+
   return {
     MONTHS: MONTHS,
     KECAMATAN: KECAMATAN,
@@ -315,6 +371,7 @@ BolmutSim.Data = (function () {
     TOTAL_DESA: 106,
     TOTAL_KELURAHAN: 1,
     randomName: randomName,
+    randomDesa: randomDesa,
     getKecamatan: getKecamatan,
     getOpd: getOpd
   };

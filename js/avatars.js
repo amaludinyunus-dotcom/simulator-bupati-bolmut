@@ -235,15 +235,15 @@ BolmutSim.Avatars = (function () {
       <rect x="34" y="10" width="480" height="135" fill="none" stroke="#fffdf7" stroke-width="10"/>
       <line x1="274" y1="10" x2="274" y2="145" stroke="#fffdf7" stroke-width="8"/>
       <!-- Wall Weekly Mini Calendar on Right -->
-      <rect x="530" y="10" width="88" height="54" rx="6" fill="#fffdf8" stroke="#c8bfa8" stroke-width="2"/>
-      <rect x="530" y="10" width="88" height="15" rx="5" fill="#0f4c3a"/>
-      <text x="574" y="20.5" text-anchor="middle" font-family="sans-serif" font-size="8.2" font-weight="800" fill="#f7d574">BOLMUT</text>
-      <rect x="538" y="31" width="12" height="9" rx="2" fill="#d99b26"/>
-      <rect x="553" y="31" width="12" height="9" rx="2" fill="#d99b26"/>
-      <rect x="568" y="31" width="12" height="9" rx="2" fill="#d99b26"/>
-      <rect x="583" y="31" width="12" height="9" rx="2" fill="#d99b26"/>
-      <rect x="598" y="31" width="12" height="9" rx="2" fill="#d99b26"/>
-      <text x="574" y="54" text-anchor="middle" font-family="sans-serif" font-size="7.4" font-weight="700" fill="#56635c">Boroko · Sulut</text>
+      <rect x="530" y="16" width="88" height="52" rx="6" fill="#fffdf8" stroke="#c8bfa8" stroke-width="2"/>
+      <rect x="530" y="16" width="88" height="15" rx="5" fill="#0f4c3a"/>
+      <text x="574" y="26.5" text-anchor="middle" font-family="sans-serif" font-size="8.2" font-weight="800" fill="#f7d574">BOLMUT</text>
+      <rect x="538" y="36" width="12" height="9" rx="2" fill="#d99b26"/>
+      <rect x="553" y="36" width="12" height="9" rx="2" fill="#d99b26"/>
+      <rect x="568" y="36" width="12" height="9" rx="2" fill="#d99b26"/>
+      <rect x="583" y="36" width="12" height="9" rx="2" fill="#d99b26"/>
+      <rect x="598" y="36" width="12" height="9" rx="2" fill="#d99b26"/>
+      <text x="574" y="59" text-anchor="middle" font-family="sans-serif" font-size="7.4" font-weight="700" fill="#56635c">Boroko · Sulut</text>
     </svg>`;
   }
 

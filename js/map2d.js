@@ -178,19 +178,20 @@ BolmutSim.Map2D = (function () {
             <circle r="${r + (isSel ? 3 : 0)}" fill="${bg}" stroke="${isSel ? "#f6cd6c" : "#ffffff"}" stroke-width="${isSel ? 3 : 2}"/>
             <text x="0" y="3.8" text-anchor="middle" font-size="${isGov ? 11.5 : 9.5}" style="pointer-events:none;">${lm.icon}</text>
           </g>
-          ${isGov ? `<text x="0" y="25" text-anchor="middle" font-size="9.4" font-weight="800" fill="#0f4c3a" style="pointer-events:none; paint-order:stroke; stroke:#fff; stroke-width:3px;">BOROKO</text>` : ""}
+          ${isGov ? `<text x="-4" y="26" text-anchor="middle" font-size="9.4" font-weight="800" fill="#0f4c3a" style="pointer-events:none; paint-order:stroke; stroke:#fff; stroke-width:3px;">BOROKO</text>` : ""}
         </g>`;
     }).join("");
 
-    // Issue Pins (pushed slightly away from center label band to avoid overlap)
+    // Issue Pins (strictly pushed outside center kecamatan label band to prevent overlap)
     const pinMarkup = issues.map((iss) => {
       const kec = data.getKecamatan(iss.kecamatanId);
       const off = iss.mapOffset || { dx: 0, dy: 0 };
+      let dx = off.dx;
       let dy = off.dy;
-      if (dy > -22 && dy < 32 && Math.abs(off.dx) < 38) {
-        dy = dy < 0 ? -34 : 58;
+      if (Math.abs(dx) < 52 && dy > -34 && dy < 44) {
+        dy = dy < 6 ? -44 : 62;
       }
-      const px = kec.labelPos.x + off.dx;
+      const px = kec.labelPos.x + dx;
       const py = kec.labelPos.y + dy - 10;
       const col = CAT_COLORS[iss.category] || "#1f78b4";
       const symbol = iss.category === "darurat" ? "!" : iss.category === "ekonomi" ? "Rp" : iss.category === "sosial" ? "●" : "✦";
@@ -242,8 +243,8 @@ BolmutSim.Map2D = (function () {
       </g>
 
       <!-- Neighbor Labels -->
-      <text x="24" y="458" font-size="11" font-weight="800" fill="#2d4c26" opacity="0.88" style="pointer-events:none; paint-order:stroke; stroke:#e6efd9; stroke-width:2.5px;">← Gorontalo</text>
-      <text x="936" y="454" text-anchor="end" font-size="11" font-weight="800" fill="#2d4c26" opacity="0.88" style="pointer-events:none; paint-order:stroke; stroke:#e6efd9; stroke-width:2.5px;">Kab. Bolmong →</text>
+      <text x="48" y="460" font-size="11" font-weight="800" fill="#2d4c26" opacity="0.88" style="pointer-events:none; paint-order:stroke; stroke:#e6efd9; stroke-width:2.5px;">← Gorontalo</text>
+      <text x="912" y="456" text-anchor="end" font-size="11" font-weight="800" fill="#2d4c26" opacity="0.88" style="pointer-events:none; paint-order:stroke; stroke:#e6efd9; stroke-width:2.5px;">Kab. Bolmong →</text>
       <text x="480" y="514" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2f5228" opacity="0.72" letter-spacing="2" style="pointer-events:none;">PEGUNUNGAN &amp; KAWASAN LINDUNG SULAWESI UTARA</text>
 
       <!-- Sea Label & Small Offshore Islets -->

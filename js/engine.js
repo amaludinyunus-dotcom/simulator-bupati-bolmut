@@ -29,13 +29,28 @@ BolmutSim.Engine = (function () {
     return `${prefix}_${Math.random().toString(36).slice(2, 8)}_${Date.now().toString(36).slice(-3)}`;
   }
 
+  /* ---- Backward-compatible v1 -> v2.0 Save Migration ---- */
+  function migrateState(state) {
+    if (!state || typeof state !== "object") return state;
+    if (typeof state.dynamicSeq !== "number") state.dynamicSeq = 1;
+    if (state.activeEvent === undefined) state.activeEvent = null;
+    if (!Array.isArray(state.handledEvents)) state.handledEvents = [];
+    if (!state.stats || typeof state.stats !== "object") state.stats = {};
+    if (typeof state.stats.wtpCount !== "number") state.stats.wtpCount = 0;
+    if (typeof state.stats.musimBaratHandled !== "number") state.stats.musimBaratHandled = 0;
+    if (typeof state.stats.hutBolmutCount !== "number") state.stats.hutBolmutCount = 0;
+    if (typeof state.stats.dynamicResolved !== "number") state.stats.dynamicResolved = 0;
+    state.version = "2.0";
+    return state;
+  }
+
   /* ---- Storage ---- */
   function loadSaves() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
+      return Array.isArray(arr) ? arr.map(migrateState) : [];
     } catch (_) {
       return [];
     }
@@ -71,6 +86,7 @@ BolmutSim.Engine = (function () {
     const monthIdx = (6 + totalMonthsFromStart) % 12; // Starts July 2027 (index 6)
     const year = 2027 + Math.floor((6 + totalMonthsFromStart) / 12);
     return {
+      monthIdx: monthIdx,
       month: BolmutSim.Data.MONTHS[monthIdx],
       year: year,
       weekInMonth: weekInMonth,
@@ -90,32 +106,39 @@ BolmutSim.Engine = (function () {
 
   function pickWeeklyItems(state) {
     const S = BolmutSim.Scenarios;
+    const D = BolmutSim.Data;
     const activeIds = new Set((state.activeIssues || []).map((i) => i.id));
     const recentlyResolved = new Set(state.recentIssueIds || []);
 
-    // Pick 4 issues trying to cover different kecamatans
+    // Mix 2 curated issues + 2 dynamic procedural village issues across distinct kecamatans
     const pool = shuffle(S.ISSUES.filter((i) => !activeIds.has(i.id) && !recentlyResolved.has(i.id)));
     const fallback = shuffle(S.ISSUES.filter((i) => !activeIds.has(i.id)));
     const chosen = [];
     const usedKec = new Set();
 
-    const tryPick = (src) => {
+    const tryPickCurated = (src, limit) => {
       for (const item of src) {
-        if (chosen.length >= 4) break;
+        if (chosen.length >= limit) break;
         if (!usedKec.has(item.kecamatanId) && !chosen.some((c) => c.id === item.id)) {
           chosen.push({ ...item, inspected: false });
           usedKec.add(item.kecamatanId);
         }
       }
-      for (const item of src) {
-        if (chosen.length >= 4) break;
-        if (!chosen.some((c) => c.id === item.id)) {
-          chosen.push({ ...item, inspected: false });
-        }
-      }
     };
-    tryPick(pool);
-    if (chosen.length < 4) tryPick(fallback);
+    tryPickCurated(pool, 2);
+    if (chosen.length < 2) tryPickCurated(fallback, 2);
+
+    // Find lowest sectors to steer dynamic issues realistically
+    const lowSectors = (state.sectors || []).slice().sort((a, b) => a.value - b.value).filter((s) => s.value < 62).map((s) => s.id);
+    const remainingKecs = shuffle(D.KECAMATAN.map((k) => k.id).filter((id) => !usedKec.has(id)));
+
+    for (let i = 0; chosen.length < 4; i++) {
+      const kId = remainingKecs[i % remainingKecs.length] || D.KECAMATAN[i % D.KECAMATAN.length].id;
+      const lowKey = lowSectors.length ? lowSectors[i % lowSectors.length] : null;
+      state.dynamicSeq = (state.dynamicSeq || 0) + 1;
+      chosen.push(S.generateDynamicIssue(kId, state.dynamicSeq, lowKey));
+      usedKec.add(kId);
+    }
     state.activeIssues = chosen;
 
     // 2 approvals
@@ -128,9 +151,46 @@ BolmutSim.Engine = (function () {
     const invPool = shuffle(S.INVITATIONS);
     state.invitations = invPool.slice(0, 2).map((inv) => ({ ...inv }));
 
-    // 3 warganet posts
+    // Check seasonal calendar event trigger for this month & year
+    const dateInfo = getDateLabel(state);
+    if (!state.activeEvent) {
+      const evt = S.SEASONAL_EVENTS.find((ev) => {
+        if (ev.monthIdx !== dateInfo.monthIdx) return false;
+        if (ev.minWeek && state.week < ev.minWeek) return false;
+        const key = `${ev.id}_${dateInfo.year}`;
+        return !(state.handledEvents || []).includes(key);
+      });
+      if (evt) {
+        state.activeEvent = { ...evt, year: dateInfo.year, eventKey: `${evt.id}_${dateInfo.year}` };
+      }
+    }
+
+    // 2 curated + 1 contextual dynamic warganet comment
     const wgPool = shuffle(S.WARGANET);
-    state.warganet = wgPool.slice(0, 3).map((w) => ({ ...w, replied: false, replyText: "" }));
+    const lowKec = (state.kecamatan || []).slice().sort((a, b) => a.support - b.support)[0];
+    let ctxPost = null;
+    if (state.activeEvent) {
+      ctxPost = {
+        id: `wg_ctx_${state.week}`,
+        author: "@info_bolmut",
+        loc: "Boroko",
+        text: `Bulan ${dateInfo.month} ini ada agenda penting: "${state.activeEvent.title}". Ditunggu langkah terbaik Pemkab Bolmut!`,
+        replied: false,
+        replyText: ""
+      };
+    } else if (lowKec) {
+      ctxPost = {
+        id: `wg_ctx_${state.week}`,
+        author: `@warga_${lowKec.id.replace(/_/g, "")}`,
+        loc: lowKec.name,
+        text: `Kami di Kecamatan ${lowKec.name} berharap perhatian lebih pekan ini biar layanan makin merata se-Bolmut.`,
+        replied: false,
+        replyText: ""
+      };
+    }
+    const wgPicked = wgPool.slice(0, ctxPost ? 2 : 3).map((w) => ({ ...w, replied: false, replyText: "" }));
+    if (ctxPost) wgPicked.unshift(ctxPost);
+    state.warganet = wgPicked;
     state.warganetRepliesLeft = 2;
 
     // Weekly mission
@@ -227,8 +287,13 @@ BolmutSim.Engine = (function () {
       recentApprovalIds: [],
       unlockedBadges: [],
       pengabdianPoints: 0,
+      version: "2.0",
+      dynamicSeq: 0,
+      activeEvent: null,
+      handledEvents: [],
       stats: {
         issuesResolved: 0,
+        dynamicResolved: 0,
         delegatedCount: 0,
         inspectionsDone: 0,
         approvalsDone: 0,
@@ -236,7 +301,10 @@ BolmutSim.Engine = (function () {
         warganetReplied: 0,
         relaxActivities: 0,
         audiensiTotal: 0,
-        paripurnaPassed: 0
+        paripurnaPassed: 0,
+        wtpCount: 0,
+        musimBaratHandled: 0,
+        hutBolmutCount: 0
       },
       activityLog: [],
       createdAt: new Date().toISOString(),
@@ -292,6 +360,10 @@ BolmutSim.Engine = (function () {
     if (state.dompet.sedekahCount >= 2) unlock("bdg_sedekah");
     if (state.stats.delegatedCount >= 3) unlock("bdg_opd");
     if (state.dompet.lhkpnDone) unlock("bdg_lhkpn");
+    if (state.stats.wtpCount >= 1) unlock("bdg_wtp");
+    if (state.stats.musimBaratHandled >= 1) unlock("bdg_musim_barat");
+    if (state.stats.hutBolmutCount >= 1) unlock("bdg_hut_bolmut");
+    if (state.week >= 49) unlock("bdg_year1");
     return newly;
   }
 
@@ -369,8 +441,12 @@ BolmutSim.Engine = (function () {
     }
 
     state.activeIssues.splice(idx, 1);
-    state.recentIssueIds.unshift(iss.id);
-    if (state.recentIssueIds.length > 12) state.recentIssueIds.length = 12;
+    if (!iss.isDynamic) {
+      state.recentIssueIds.unshift(iss.id);
+      if (state.recentIssueIds.length > 12) state.recentIssueIds.length = 12;
+    } else {
+      state.stats.dynamicResolved = (state.stats.dynamicResolved || 0) + 1;
+    }
 
     state.stats.issuesResolved += 1;
     state.pengabdianPoints += ch.best ? 22 : 10;
@@ -403,8 +479,12 @@ BolmutSim.Engine = (function () {
     const good = score >= 75;
 
     state.activeIssues.splice(idx, 1);
-    state.recentIssueIds.unshift(iss.id);
-    if (state.recentIssueIds.length > 12) state.recentIssueIds.length = 12;
+    if (!iss.isDynamic) {
+      state.recentIssueIds.unshift(iss.id);
+      if (state.recentIssueIds.length > 12) state.recentIssueIds.length = 12;
+    } else {
+      state.stats.dynamicResolved = (state.stats.dynamicResolved || 0) + 1;
+    }
 
     state.kepuasan = clamp(state.kepuasan + (good ? 3 : -1), 0, 100);
     state.kepercayaan = clamp(state.kepercayaan + (good ? 2 : -1), 0, 100);
@@ -746,6 +826,79 @@ BolmutSim.Engine = (function () {
     return { ok: false, msg: "Aksi tidak dikenali." };
   }
 
+  /* ---- Seasonal Event Resolution ---- */
+  function resolveSeasonalEvent(state, choiceIdx) {
+    const evt = state.activeEvent;
+    if (!evt) return { ok: false, msg: "Tidak ada event aktif." };
+    const ch = evt.choices[choiceIdx];
+    if (!ch) return { ok: false, msg: "Pilihan tidak valid." };
+    if (ch.days > state.daysLeft) return { ok: false, msg: `Butuh ${ch.days} hari kerja (sisa ${state.daysLeft} hari).` };
+    if (ch.cost > state.kasDaerah) return { ok: false, msg: `Kas operasional tidak cukup (butuh Rp${ch.cost.toFixed(1)} M).` };
+
+    state.daysLeft -= ch.days;
+    state.kasDaerah = clampF(state.kasDaerah - ch.cost, 0, 999);
+    const e = ch.eff || {};
+
+    let resultMsg = `Event "${evt.title}": ${ch.label}.`;
+    let kind = "ok";
+
+    if (evt.specialType === "audit_bpk") {
+      const biro = (state.sectors.find((s) => s.id === "birokrasi") || { value: 60 }).value;
+      const wtpOk = ch.special === "audit_open" && state.integrity >= 72 && biro >= 62 && state.dompet.lhkpnDone;
+      if (ch.special === "audit_open" && wtpOk) {
+        state.stats.wtpCount = (state.stats.wtpCount || 0) + 1;
+        state.kepercayaan = clamp(state.kepercayaan + 10, 0, 100);
+        state.kepuasan = clamp(state.kepuasan + 8, 0, 100);
+        state.pengabdianPoints += 100;
+        resultMsg = "🏆 SELAMAT! BPK RI menganugerahkan OPINI WTP (Wajar Tanpa Pengecualian) untuk Kabupaten Bolmut! (+100 poin)";
+      } else if (ch.special === "audit_open") {
+        state.kepercayaan = clamp(state.kepercayaan + 3, 0, 100);
+        state.kepuasan = clamp(state.kepuasan + 2, 0, 100);
+        state.pengabdianPoints += 25;
+        resultMsg = "Opini BPK: WDP (Wajar Dengan Pengecualian). Tingkatkan Integritas ≥72%, Birokrasi ≥62, & LHKPN untuk WTP tahun depan!";
+        kind = "warn";
+      } else if (ch.special === "audit_delay") {
+        kind = "bad";
+        resultMsg = "Keterlambatan dokumen menurunkan opini pemeriksaan & kepercayaan publik.";
+      } else {
+        resultMsg = "Laporan standar diterima dengan sejumlah catatan perbaikan administrasi.";
+        kind = "warn";
+      }
+    } else if (evt.specialType === "evaluasi_tahun") {
+      const avgSec = Math.round(state.sectors.reduce((a, b) => a + b.value, 0) / state.sectors.length);
+      const score = Math.round((state.kepuasan + state.kepercayaan + avgSec) / 3);
+      const grade = score >= 75 ? "Sangat Memuaskan (A)" : score >= 62 ? "Baik (B)" : "Perlu Perbaikan (C)";
+      const bonus = score >= 75 ? 120 : score >= 62 ? 60 : 20;
+      state.pengabdianPoints += bonus;
+      state.kepuasan = clamp(state.kepuasan + (score >= 62 ? 5 : 1), 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan + (score >= 62 ? 5 : 2), 0, 100);
+      resultMsg = `Evaluasi Tahunan Bolmut: Predikat ${grade} (Skor ${score}/100, +${bonus} poin pengabdian)!`;
+    } else {
+      if (ch.special === "musim_barat") state.stats.musimBaratHandled = (state.stats.musimBaratHandled || 0) + 1;
+      if (ch.special === "hut_bolmut") state.stats.hutBolmutCount = (state.stats.hutBolmutCount || 0) + 1;
+      state.pengabdianPoints += 30;
+    }
+
+    state.kepuasan = clamp(state.kepuasan + (e.kepuasan || 0), 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + (e.kepercayaan || 0), 0, 100);
+    state.integrity = clamp(state.integrity + (e.integritas || 0), 0, 100);
+    state.stress = clamp(state.stress + (e.stres || 0), 0, 100);
+    if (e.pad) state.padRealized = clampF(state.padRealized + e.pad, 0, 999);
+    if (e.allKec) state.kecamatan.forEach((k) => { k.support = clamp(k.support + e.allKec, 10, 100); });
+    if (e.kecId) applyKecSupport(state, e.kecId, e.kecVal || 0);
+    if (e.dprdAll) state.factions.forEach((f) => { f.support = clamp(f.support + e.dprdAll, 10, 100); });
+    if (e.sector) applySectorEffects(state, e.sector);
+
+    if (!Array.isArray(state.handledEvents)) state.handledEvents = [];
+    state.handledEvents.push(evt.eventKey || `${evt.id}_${evt.year}`);
+    state.activeEvent = null;
+
+    const badges = checkBadges(state);
+    addLog(state, resultMsg, kind === "bad" ? "bad" : "accent");
+    saveGame(state);
+    return { ok: true, kind: kind, msg: resultMsg, badges: badges };
+  }
+
   /* ---- End Week Tick ---- */
   function endWeek(state) {
     const before = {
@@ -863,6 +1016,8 @@ BolmutSim.Engine = (function () {
     validateApbd: validateApbd,
     submitParipurna: submitParipurna,
     dompetAction: dompetAction,
+    resolveSeasonalEvent: resolveSeasonalEvent,
+    migrateState: migrateState,
     endWeek: endWeek
   };
 })();

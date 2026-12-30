@@ -195,6 +195,7 @@ BolmutSim.UI = (function () {
               <span class="landing-pill">🏡 106 Desa &amp; 1 Kelurahan</span>
               <span class="landing-pill">🏢 25 OPD</span>
               <span class="landing-pill">🏛️ DPRD 20 Kursi</span>
+              <span class="landing-pill" style="background:rgba(217,155,38,0.32); border-color:#f6cd6c;">✨ Update v2.0</span>
             </div>
           </div>
 
@@ -635,6 +636,7 @@ BolmutSim.UI = (function () {
             <div class="issue-meta">
               <span>📍 ${esc(iss.desa)}, Kec. ${esc(k.name)}</span>
               <span>· OPD saran: <strong>${esc(opd.short)}</strong></span>
+              ${iss.isDynamic ? `<span class="tag tag-warn">Dinamis</span>` : ""}
               ${iss.inspected ? `<span class="tag tag-ok">✓ Sudah ditinjau</span>` : ""}
             </div>
             <p class="issue-summary">${esc(iss.summary)}</p>
@@ -717,6 +719,18 @@ BolmutSim.UI = (function () {
         </div>
       </div>
 
+      ${appState.activeEvent ? `<div class="event-banner">
+        <div class="event-banner-left">
+          <div class="event-banner-icon">${appState.activeEvent.icon}</div>
+          <div>
+            <div class="event-banner-kicker">${esc(appState.activeEvent.badge)}</div>
+            <div class="event-banner-title">${esc(appState.activeEvent.title)}</div>
+            <div class="event-banner-sub">${esc(appState.activeEvent.summary)}</div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-primary" id="btn-open-event" style="flex-shrink:0;">Tentukan Sikap</button>
+      </div>` : ""}
+
       ${m ? `<div class="mission-banner">
         <div class="mission-banner-left">
           <div class="mission-icon">${m.claimed ? "✅" : "🎯"}</div>
@@ -752,6 +766,10 @@ BolmutSim.UI = (function () {
   }
 
   function bindMeja() {
+    const evtBtn = document.getElementById("btn-open-event");
+    if (evtBtn) {
+      evtBtn.addEventListener("click", () => openEventModal());
+    }
     document.querySelectorAll("[data-scroll-to]").forEach((tile) => {
       tile.addEventListener("click", () => {
         const target = document.getElementById(tile.getAttribute("data-scroll-to"));
@@ -1464,8 +1482,8 @@ BolmutSim.UI = (function () {
       </div>
       <div class="grid-3" style="margin-bottom:12px;">
         <div class="kpi-card"><div class="kpi-label">Indeks Rata-rata</div><div class="kpi-value">${avgSector}</div><div class="kpi-sub">Dari 10 sektor</div></div>
-        <div class="kpi-card"><div class="kpi-label">Isu Ditangani</div><div class="kpi-value">${appState.stats.issuesResolved}</div><div class="kpi-sub">${appState.stats.inspectionsDone} tinjauan langsung</div></div>
-        <div class="kpi-card"><div class="kpi-label">Pekan Menjabat</div><div class="kpi-value">${appState.week}</div><div class="kpi-sub">Mulai Juli 2027</div></div>
+        <div class="kpi-card"><div class="kpi-label">Isu Ditangani</div><div class="kpi-value">${appState.stats.issuesResolved}</div><div class="kpi-sub">${appState.stats.dynamicResolved || 0} isu desa dinamis</div></div>
+        <div class="kpi-card"><div class="kpi-label">Opini WTP &amp; Pekan</div><div class="kpi-value">${appState.stats.wtpCount || 0}× WTP</div><div class="kpi-sub">Pekan ke-${appState.week} menjabat</div></div>
       </div>
       <div class="grid-2" style="margin-bottom:16px;">${sectorsHtml}</div>
       <div class="group-heading">📝 Catatan Perjalanan Kepemimpinan</div>
@@ -1646,6 +1664,7 @@ BolmutSim.UI = (function () {
           <div class="report-stat"><strong>${appState.kepercayaan}%</strong><span>Kepercayaan</span></div>
           <div class="report-stat"><strong>${appState.integrity}%</strong><span>Integritas</span></div>
           <div class="report-stat"><strong>${appState.stats.issuesResolved}</strong><span>Isu Tuntas</span></div>
+          <div class="report-stat"><strong>${appState.stats.wtpCount || 0}× WTP</strong><span>Opini BPK</span></div>
           <div class="report-stat"><strong>Rp${appState.padRealized.toFixed(1)}M</strong><span>Realisasi PAD</span></div>
           <div class="report-stat"><strong>${appState.unlockedBadges.length}/${BolmutSim.Scenarios.BADGES.length}</strong><span>Lencana</span></div>
         </div>
@@ -1718,7 +1737,7 @@ BolmutSim.UI = (function () {
         <button class="btn btn-outline btn-block" id="btn-menu-home">🏠 Simpan &amp; Kembali ke Halaman Muka</button>
       </div>`;
 
-    openModal("⚙️ Menu Permainan", "Progres permainan tersimpan otomatis di browser ini.", body,
+    openModal("⚙️ Menu Permainan · v2.0", "Progres permainan tersimpan otomatis di browser ini (kompatibel simpanan v1).", body,
       `<button class="btn btn-primary" id="btn-menu-close">Lanjut Bermain</button>`);
 
     document.querySelectorAll("[data-menu-theme]").forEach((btn) => {
@@ -1743,6 +1762,57 @@ BolmutSim.UI = (function () {
       renderLanding();
     });
     document.getElementById("btn-menu-close").addEventListener("click", closeModal);
+  }
+
+  function openEventModal() {
+    const evt = appState.activeEvent;
+    if (!evt) return;
+    const biro = (appState.sectors.find((s) => s.id === "birokrasi") || { value: 60 }).value;
+    const auditChecklist = evt.specialType === "audit_bpk"
+      ? `<div class="tip-banner" style="background:var(--info-soft); border-color:#9bc9e0; border-left-color:var(--info); color:#123c54;">
+          <strong>Cek Kesiapan Opini WTP:</strong><br/>
+          ${appState.integrity >= 72 ? "✅" : "⚠️"} Integritas: ${appState.integrity}% (syarat ≥ 72%) ·
+          ${biro >= 62 ? "✅" : "⚠️"} Indeks Birokrasi: ${biro} (syarat ≥ 62) ·
+          ${appState.dompet.lhkpnDone ? "✅" : "⚠️"} LHKPN: ${appState.dompet.lhkpnDone ? "Sudah lapor" : "Belum lapor (tab Dompet)"}
+        </div>`
+      : "";
+
+    const choicesHtml = evt.choices.map((ch, idx) => {
+      const disabled = ch.days > appState.daysLeft || ch.cost > appState.kasDaerah;
+      return `<button class="choice-card" data-evt-choose="${idx}" ${disabled ? "disabled" : ""}>
+        <div class="choice-card-top">
+          <span>${esc(ch.label)}</span>
+          <span class="tag ${ch.days === 0 ? "tag-ok" : "tag-neutral"}">${ch.days} hari</span>
+        </div>
+        <div class="choice-card-desc">${esc(ch.desc)}</div>
+        <div class="choice-card-tags">
+          <span class="tag tag-neutral">Kas Rp${ch.cost.toFixed(1)} M</span>
+          ${ch.eff && ch.eff.pad ? `<span class="tag tag-ekonomi">Potensi PAD +Rp${ch.eff.pad.toFixed(1)} M</span>` : ""}
+        </div>
+      </button>`;
+    }).join("");
+
+    openModal(
+      `${evt.icon} ${esc(evt.title)}`,
+      `${esc(evt.badge)} · Sisa ${appState.daysLeft} hari · Kas Rp${appState.kasDaerah.toFixed(1)} M`,
+      `<p style="margin:0 0 12px; font-size:13px;">${esc(evt.summary)}</p>${auditChecklist}${choicesHtml}`,
+      `<button class="btn btn-ghost" id="btn-evt-later">Nanti saja</button>`,
+      true
+    );
+
+    document.querySelectorAll("[data-evt-choose]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = BolmutSim.Engine.resolveSeasonalEvent(appState, Number(btn.getAttribute("data-evt-choose")));
+        if (!res.ok) { toast(res.msg, "warn"); return; }
+        if (res.kind === "bad") BolmutSim.Sound.warn();
+        else BolmutSim.Sound.success();
+        closeModal();
+        toast(res.msg, res.kind === "bad" ? "bad" : (res.kind === "warn" ? "warn" : "ok"));
+        celebrateBadges(res.badges);
+        refreshAll();
+      });
+    });
+    document.getElementById("btn-evt-later").addEventListener("click", closeModal);
   }
 
   function openHelpModal() {
