@@ -92,7 +92,7 @@ BolmutSim.Scenarios = (function () {
       summary: "Warga mengeluhkan antrean sejak subuh dan kekosongan sementara beberapa obat dasar di RSUD Boroko.",
       recommendedOpd: "dinkes",
       legalRef: "UU 17/2023 tentang Kesehatan",
-      mapOffset: { dx: 6, dy: -12 },
+      mapOffset: { dx: -44, dy: 52 },
       inspectHint: "Sidak manajemen farmasi + antrean digital mengurangi keluhan hingga separuh dalam sebulan.",
       choices: [
         { label: "Restock obat darurat & luncurkan antrean daring", desc: "Dinkes dan Diskominfo memperbaiki alur layanan segera.", days: 1, cost: 2.4, best: true, eff: { kepuasan: 9, kepercayaan: 7, stres: 5, support: 9, sector: { kesehatan: 9, birokrasi: 4 } } },
@@ -450,6 +450,116 @@ BolmutSim.Scenarios = (function () {
         { label: "Pelatihan pembukuan digital untuk kelompok tani", desc: "Bagus untuk jangka panjang walau efek belum terasa.", days: 1, cost: 0.4, eff: { kepuasan: 3, kepercayaan: 3, stres: 2, support: 3, sector: { ekonomi: 3 } } },
         { label: "Tunda dukungan hingga ada investor luar", desc: "Potensi unggulan daerah tetap belum tergarap.", days: 0, cost: 0, eff: { kepuasan: -2, kepercayaan: -2, stres: 0, support: -3, sector: { ekonomi: -2 } } }
       ]
+    },
+
+    // --- 6 NEW ISSUES BASED ON REAL BOLMUT POLICY CHALLENGES ---
+    {
+      id: "iss_kai_rsud_air",
+      kecamatanId: "kaidipang",
+      desa: "Boroko",
+      category: "darurat",
+      title: "Air Keruh di Instalasi Pipa RSUD Bolmut",
+      summary: "Pasien dan keluarga mengeluhkan aliran air sempat keruh akibat endapan perbaikan jaringan pipa di ruang pelayanan RSUD.",
+      recommendedOpd: "dinkes",
+      legalRef: "Standar Mutu Pelayanan Rumah Sakit",
+      mapOffset: { dx: 48, dy: 52 },
+      inspectHint: "Pengurasan (flushing) menyeluruh + pasokan tangki bersih darurat & keterbukaan informasi paling efektif meredam keresahan pasien.",
+      choices: [
+        { label: "Flushing pipa total, tangki cadangan & konferensi pers", desc: "Jamin air jernih dan sampaikan progres jujur ke keluarga pasien.", days: 1, cost: 1.4, best: true, eff: { kepuasan: 6, kepercayaan: 8, stres: 5, support: 7, sector: { kesehatan: 8, birokrasi: 4 } } },
+        { label: "Pasok galon & tangki darurat selama perbaikan", desc: "Membantu kebutuhan dasar pasien, tapi pipa tetap butuh pengurasan.", days: 1, cost: 0.7, eff: { kepuasan: 3, kepercayaan: 3, stres: 3, support: 3, sector: { kesehatan: 3 } } },
+        { label: "Tugaskan klarifikasi tertulis dari humas RSUD", desc: "Kurang menenangkan bila pasien belum melihat perbaikan nyata.", days: 0, cost: 0.1, eff: { kepuasan: -2, kepercayaan: -1, stres: 2, support: -2, sector: { kesehatan: -1 } } },
+        { label: "Abaikan karena dianggap keluhan teknis biasa", desc: "Keluhan cepat viral dan memukul kepercayaan layanan kesehatan.", days: 0, cost: 0, eff: { kepuasan: -7, kepercayaan: -8, stres: 2, support: -7, sector: { kesehatan: -5 } } }
+      ]
+    },
+    {
+      id: "iss_bt_kakao",
+      kecamatanId: "bolangitang_timur",
+      desa: "Saleo",
+      category: "ekonomi",
+      title: "Harga Kakao & Cengkih Mentah Anjlok",
+      summary: "Banyak petani masih menjual hasil perkebunan mentah tanpa pengolahan sehingga rentan fluktuasi harga dan rantai pasok panjang.",
+      recommendedOpd: "pertanian",
+      legalRef: "Strategi Hilirisasi Komoditas Perkebunan",
+      mapOffset: { dx: 46, dy: 58 },
+      inspectHint: "Fermentasi kakao standar ekspor & koperasi pengolah bersama menaikkan nilai jual dibanding subsidi sesaat.",
+      choices: [
+        { label: "Dukung rumah fermentasi kakao & koperasi pemasaran", desc: "Naikkan nilai tambah produk petani ke pembeli regional.", days: 1, cost: 2.1, best: true, eff: { kepuasan: 6, kepercayaan: 6, stres: 4, support: 8, sector: { pertanian: 8, ekonomi: 7 }, pad: 1.4 } },
+        { label: "Subsidi biaya angkut hasil panen ke pelabuhan", desc: "Meringankan biaya petani musim ini, tapi tidak permanen.", days: 1, cost: 1.2, eff: { kepuasan: 4, kepercayaan: 2, stres: 3, support: 5, sector: { pertanian: 3 } } },
+        { label: "Gelar sosialisasi harga wajar bersama tengkulak", desc: "Komunikasi baik namun tidak banyak mengubah margin petani.", days: 0, cost: 0.2, eff: { kepuasan: 0, kepercayaan: 1, stres: 2, support: 0, sector: { ekonomi: 1 } } },
+        { label: "Biarkan petani menghadapi harga pasar sendiri", desc: "Pendapatan rumah tangga kebun merosot.", days: 0, cost: 0, eff: { kepuasan: -5, kepercayaan: -5, stres: 1, support: -6, sector: { pertanian: -4 } } }
+      ]
+    },
+    {
+      id: "iss_pino_listrik",
+      kecamatanId: "pinogaluman",
+      desa: "Kayuogu",
+      category: "layanan",
+      title: "Elektrifikasi Dusun Pelosok Belum Merata",
+      summary: "Sejumlah rumah di dusun pegunungan dan perbatasan masih mengalami keterbatasan akses listrik stabil pada malam hari.",
+      recommendedOpd: "perkim",
+      legalRef: "Program Pemerataan Listrik Perdesaan",
+      mapOffset: { dx: -44, dy: 56 },
+      inspectHint: "Kombinasi usulan perluasan tiang PLN dan PLTS komunal cepat menerangi rumah warga di titik terjauh.",
+      choices: [
+        { label: "Pasang PLTS komunal & dorong perluasan jaringan PLN", desc: "Solusi nyata bagi dusun terpencil sambil menunggu jaringan utama.", days: 1, cost: 2.2, best: true, eff: { kepuasan: 7, kepercayaan: 6, stres: 4, support: 9, sector: { infrastruktur: 7, pendidikan: 4 } } },
+        { label: "Bantuan lampu tenaga surya rumah tangga sementara", desc: "Meringankan aktivitas belajar malam dengan biaya sedang.", days: 1, cost: 0.9, eff: { kepuasan: 4, kepercayaan: 3, stres: 2, support: 5, sector: { infrastruktur: 3 } } },
+        { label: "Kirim surat permohonan percepatan ke PLN Sulut", desc: "Langkah formal penting namun warga tetap menunggu lama.", days: 1, cost: 0.1, eff: { kepuasan: 1, kepercayaan: 2, stres: 2, support: 1, sector: { birokrasi: 2 } } },
+        { label: "Tunda sampai anggaran infrastruktur lebih besar", desc: "Ketimpangan desa pelosok makin terasa.", days: 0, cost: 0, eff: { kepuasan: -5, kepercayaan: -4, stres: 0, support: -6, sector: { infrastruktur: -3 } } }
+      ]
+    },
+    {
+      id: "iss_bb_kemiskinan",
+      kecamatanId: "bolangitang_barat",
+      desa: "Sonuo",
+      category: "sosial",
+      title: "Terbatasnya Lapangan Kerja Formal & Kemiskinan",
+      summary: "Pemuda desa mengeluhkan minimnya peluang kerja selain bertani/melaut tradisional, menekan laju penurunan kemiskinan.",
+      recommendedOpd: "dinsos",
+      legalRef: "Program Percepatan Pengentasan Kemiskinan",
+      mapOffset: { dx: -46, dy: 60 },
+      inspectHint: "Padat karya perbaikan jalan & pelatihan usaha kreatif memberi penghasilan berkelanjutan dibanding bansos tunai sekali habis.",
+      choices: [
+        { label: "Buka padat karya infrastruktur & pelatihan UMKM", desc: "Serap tenaga kerja lokal sekaligus benahi fasilitas desa.", days: 1, cost: 2.0, best: true, eff: { kepuasan: 7, kepercayaan: 6, stres: 4, support: 8, sector: { ekonomi: 8, infrastruktur: 4 }, pad: 1.0 } },
+        { label: "Salurkan bantuan sosial pangan langsung", desc: "Cepat meringankan keluarga rentan, tapi bukan solusi jangka panjang.", days: 1, cost: 1.1, eff: { kepuasan: 5, kepercayaan: 2, stres: 2, support: 5, sector: { ekonomi: 1 } } },
+        { label: "Fasilitasi info lowongan kerja luar daerah", desc: "Membuka opsi migrasi kerja meski talenta muda keluar Bolmut.", days: 0, cost: 0.2, eff: { kepuasan: 0, kepercayaan: 1, stres: 1, support: -1, sector: { birokrasi: 1 } } },
+        { label: "Tidak ada intervensi khusus pekan ini", desc: "Angka keluhan kesejahteraan masyarakat meningkat.", days: 0, cost: 0, eff: { kepuasan: -5, kepercayaan: -5, stres: 0, support: -6, sector: { ekonomi: -4 } } }
+      ]
+    },
+    {
+      id: "iss_kai_pasar_boroko",
+      kecamatanId: "kaidipang",
+      desa: "Boroko Timur",
+      category: "ekonomi",
+      title: "Penataan Pasar Boroko & Pasar Temporer",
+      summary: "Dilema nyata: aktivitas pasar temporer menghidupkan pedagang kecil, tetapi memicu kemacetan & kebocoran retribusi daerah.",
+      recommendedOpd: "perindagkop",
+      legalRef: "Perda Ketertiban Umum & Retribusi Pasar",
+      mapOffset: { dx: 48, dy: 58 },
+      inspectHint: "Penertiban tegas menaikkan ketertiban & PAD, walau akan ada gesekan sesaat dengan sebagian pedagang.",
+      choices: [
+        { label: "Tata ketat, wajib retribusi QRIS & geser ke zona resmi", desc: "Tertib & naikkan PAD, namun sebagian pedagang sempat protes.", days: 1, cost: 1.3, best: true, eff: { kepuasan: 2, kepercayaan: 6, stres: 5, support: 3, sector: { ketertiban: 8, ekonomi: 5 }, pad: 2.0 } },
+        { label: "Sediakan fasilitas bertahap tanpa penertiban ketat", desc: "Pedagang senang, tetapi kemacetan & kebocoran kas masih terjadi.", days: 1, cost: 0.8, eff: { kepuasan: 4, kepercayaan: -1, stres: 3, support: 4, sector: { ketertiban: -2 } } },
+        { label: "Tugaskan Satpol PP menertibkan langsung pagi ini", desc: "Jalan cepat bersih, tapi memicu ketidakpuasan besar pedagang.", days: 1, cost: 0.3, eff: { kepuasan: -4, kepercayaan: 2, stres: 5, support: -5, sector: { ketertiban: 6, ekonomi: -3 } } },
+        { label: "Biarkan berjalan apa adanya", desc: "Warga pengguna jalan & pembayar pajak resmi merasa dirugikan.", days: 0, cost: 0, eff: { kepuasan: -4, kepercayaan: -5, stres: 1, support: -4, sector: { ketertiban: -4 } } }
+      ]
+    },
+    {
+      id: "iss_bin_breakwater",
+      kecamatanId: "bintauna",
+      desa: "Voa'a",
+      category: "darurat",
+      title: "Kebutuhan Breakwater Pengaman Pantai Bertahap",
+      summary: "Abrasi konstan di pesisir Voa'a mengancam lahan warga. Biaya breakwater permanen sangat besar bagi kapasitas APBD Bolmut.",
+      recommendedOpd: "pupr",
+      legalRef: "Program Pengamanan Pesisir Laut Sulawesi",
+      mapOffset: { dx: 44, dy: -46 },
+      inspectHint: "Penanganan bertahap di titik paling kritis sambil mengajukan dana DAK Pusat menjaga keseimbangan kas daerah.",
+      choices: [
+        { label: "Bangun segmen kritis & lobi DAK Pengaman Pantai", desc: "Realistis untuk fiskal Bolmut sekaligus melindungi rumah warga.", days: 1, cost: 2.6, best: true, eff: { kepuasan: 6, kepercayaan: 7, stres: 5, support: 8, sector: { lingkungan: 8, infrastruktur: 5 } } },
+        { label: "Pasang tanggul batu darurat skala kecil", desc: "Lebih ringan di kas, tetapi butuh perawatan tiap musim barat.", days: 1, cost: 1.0, eff: { kepuasan: 3, kepercayaan: 3, stres: 3, support: 4, sector: { lingkungan: 3 } } },
+        { label: "Ajukan proposal penuh ke kementerian tanpa aksi fisik", desc: "Hemat kas saat ini, tetapi warga pesisir cemas menunggu.", days: 1, cost: 0.2, eff: { kepuasan: -1, kepercayaan: 1, stres: 2, support: -2, sector: { birokrasi: 2 } } },
+        { label: "Tunda sampai fiskal daerah pulih penuh", desc: "Erosi pantai makin mendekati pemukiman.", days: 0, cost: 0, eff: { kepuasan: -6, kepercayaan: -5, stres: 1, support: -7, sector: { lingkungan: -5 } } }
+      ]
     }
   ];
 
@@ -698,8 +808,125 @@ BolmutSim.Scenarios = (function () {
     { id: "bdg_wtp", icon: "🏅", name: "Peraih Opini WTP", desc: "Berhasil meraih opini WTP saat pemeriksaan BPK RI." },
     { id: "bdg_musim_barat", icon: "🌊", name: "Siaga Musim Barat", desc: "Melindungi nelayan & pesisir saat gelombang tinggi." },
     { id: "bdg_hut_bolmut", icon: "🎉", name: "Tuan Rumah HUT Bolmut", desc: "Menyelenggarakan HUT Kabupaten Bolmut (23 Mei)." },
-    { id: "bdg_year1", icon: "🗓️", name: "Genap 1 Tahun Menjabat", desc: "Menuntaskan 48 pekan pertama memimpin Bolmut." }
+    { id: "bdg_year1", icon: "🗓️", name: "Genap 1 Tahun Menjabat", desc: "Menuntaskan 48 pekan pertama memimpin Bolmut." },
+    { id: "bdg_crisis_mgr", icon: "🧯", name: "Penakluk Krisis", desc: "Menangani minimal 3 krisis mendadak daerah." },
+    { id: "bdg_realistis_80", icon: "👑", name: "Legenda Realistis", desc: "Menembus kepuasan warga ≥ 80% di mode Realistis." },
+    { id: "bdg_rotasi", icon: "🔄", name: "Reformator Birokrasi", desc: "Melakukan rotasi/penyegaran kepala OPD." },
+    { id: "bdg_antigrat", icon: "🚫", name: "Bupati Anti-Gratifikasi", desc: "Menolak tegas tawaran gratifikasi pribadi." }
   ];
+
+  /* 4 Gratification Integrity Dilemmas (Dompet Tab) */
+  const GRATIFICATION_OFFERS = [
+    {
+      id: "grat_jalan",
+      title: "Bingkisan Rekanan Proyek Jalan",
+      sender: "Kontraktor Pengaspalan",
+      summary: "Seseorang menitipkan amplop 'uang terima kasih' senilai Rp15,0 juta usai lelang perbaikan jalan kabupaten.",
+      amount: 15.0
+    },
+    {
+      id: "grat_izin",
+      title: "Amplop Percepatan Izin Usaha",
+      sender: "Perantara Investor Luar",
+      summary: "Tawaran dana pribadi Rp12,0 juta agar berkas rekomendasi usaha pesisir didahulukan tanpa antrean verifikasi.",
+      amount: 12.0
+    },
+    {
+      id: "grat_alat",
+      title: "Komisi Pengadaan Alat Kantor",
+      sender: "Vendor Swasta",
+      summary: "Tawaran potongan pribadi Rp10,0 juta apabila OPD diarahkan memilih paket produk vendor tersebut.",
+      amount: 10.0
+    },
+    {
+      id: "grat_lahan",
+      title: "Hadiah Liburan dari Broker Lahan",
+      sender: "Makelar Tanah",
+      summary: "Tawaran fasilitas akomodasi bernilai Rp18,0 juta untuk mendukung rencana perubahan tata ruang kawasan pantai.",
+      amount: 18.0
+    }
+  ];
+
+  /* 6 Breaking News Crises grounded in real Bolmut challenges (NO perfect choice!) */
+  const CRISES = [
+    {
+      id: "crs_transfer_pusat",
+      icon: "🏦",
+      tag: "Krisis Fiskal",
+      title: "Penundaan Dana Transfer Pusat (DAU/DAK)",
+      summary: "Karena porsi PAD masih kecil dibanding dana transfer pusat, penundaan pencairan menekan likuiditas proyek daerah pekan ini. Tidak ada opsi tanpa pengorbanan!",
+      choices: [
+        { label: "Potong belanja operasional & tunda proyek fisik", desc: "Kas aman, namun layanan dan kepuasan warga ikut melambat.", days: 0, cost: 0, eff: { kepuasan: -3, kepercayaan: 2, kas: 1.8, stres: 5, sector: { infrastruktur: -2 } } },
+        { label: "Genjot penagihan retribusi & pajak daerah cepat", desc: "Menutup celah kas, tetapi memicu keluhan sebagian pelaku usaha.", days: 1, cost: 0.2, eff: { kepuasan: -4, kepercayaan: -1, kas: 2.8, pad: 1.6, stres: 6, sector: { ekonomi: -2 } } },
+        { label: "Gunakan cadangan kas daerah untuk menjaga proyek", desc: "Kepuasan publik terjaga, namun kas operasional terkuras dalam.", days: 0, cost: 4.0, eff: { kepuasan: 1, kepercayaan: 2, stres: 4 } }
+      ]
+    },
+    {
+      id: "crs_rsud_viral",
+      icon: "🏥",
+      tag: "Krisis Layanan Viral",
+      title: "Keluhan Air Keruh & Antrean RSUD Viral di Medsos",
+      summary: "Video keluhan pasien soal air keruh di RSUD Bolmut ramai dibagikan warganet Sulut. Publik menuntut tindakan cepat dan jujur hari ini.",
+      choices: [
+        { label: "Sidak langsung, flushing pipa & konferensi pers terbuka", desc: "Kepercayaan naik karena transparan, walau kepuasan tergerus sesaat.", days: 1, cost: 1.4, eff: { kepuasan: -1, kepercayaan: 4, stres: 7, sector: { kesehatan: 5 } } },
+        { label: "Copot pejabat teknis tanpa perbaiki jaringan pipa", desc: "Terlihat tegas sesaat, namun warga kecewa masalah air belum beres.", days: 0, cost: 0.3, eff: { kepuasan: -3, kepercayaan: -4, stres: 4, sector: { birokrasi: -2 } } },
+        { label: "Kirim klarifikasi tertulis saja & tahan anggaran", desc: "Hemat kas, tetapi publik menilai pemerintah defensif.", days: 0, cost: 0, eff: { kepuasan: -6, kepercayaan: -6, stres: 3, sector: { kesehatan: -3 } } }
+      ]
+    },
+    {
+      id: "crs_komoditas",
+      icon: "🥥",
+      tag: "Krisis Ekonomi Rakyat",
+      title: "Anjloknya Harga Kakao, Kopra & Cengkih Serentak",
+      summary: "Fluktuasi harga komoditas global memukul petani di Bolangitang Timur, Pinogaluman, hingga Bintauna karena mayoritas masih dijual bahan mentah.",
+      choices: [
+        { label: "Intervensi serap hasil panen lewat BUMD & subsidi angkut", desc: "Menahan kejatuhan ekonomi warga, tetapi membebani kas daerah.", days: 1, cost: 3.2, eff: { kepuasan: 2, kepercayaan: 3, stres: 6, sector: { pertanian: 4 } } },
+        { label: "Fokus pelatihan hilirisasi & rumah fermentasi", desc: "Kuat untuk jangka panjang, tapi warga kurang puas jangka pendek.", days: 1, cost: 1.2, eff: { kepuasan: -2, kepercayaan: 2, stres: 4, sector: { pertanian: 5, ekonomi: 5 } } },
+        { label: "Lepas mengikuti mekanisme harga pasar bebas", desc: "Kas aman, namun kepuasan dan dukungan petani jatuh.", days: 0, cost: 0, eff: { kepuasan: -6, kepercayaan: -5, stres: 2, allKec: -3, sector: { pertanian: -4, ekonomi: -3 } } }
+      ]
+    },
+    {
+      id: "crs_banjir_abrasi",
+      icon: "🌧️",
+      tag: "Krisis Bencana",
+      title: "Banjir Luapan Sungai & Abrasi di 2 Kecamatan",
+      summary: "Hujan ekstrem dan pasang laut merendam akses jalan serta beberapa pemukiman pesisir secara bersamaan.",
+      choices: [
+        { label: "Tetapkan tanggap darurat & kerahkan anggaran penuh", desc: "Keselamatan warga terjaga, tetapi kas dan tenaga terkuras tajam.", days: 1, cost: 3.6, eff: { kepuasan: 1, kepercayaan: 4, stres: 9, sector: { lingkungan: 5, ketertiban: 3 } } },
+        { label: "Fokus evakuasi & dapur umum terbatas", desc: "Melindungi jiwa namun perbaikan fisik harus menunggu.", days: 1, cost: 1.5, eff: { kepuasan: -2, kepercayaan: 1, stres: 6, sector: { lingkungan: 2 } } },
+        { label: "Tunggu bantuan BPBD Provinsi", desc: "Kas tidak berkurang, tetapi kritik publik sangat keras.", days: 0, cost: 0, eff: { kepuasan: -7, kepercayaan: -7, stres: 3, allKec: -3, sector: { lingkungan: -4 } } }
+      ]
+    },
+    {
+      id: "crs_inflasi_pangan",
+      icon: "🌶️",
+      tag: "Krisis Harga Pangan",
+      title: "Lonjakan Harga Beras & Cabai Menjelang Hari Raya",
+      summary: "Gangguan pasokan regional membuat harga kebutuhan pokok naik drastis di pasar-pasar Boroko, Bolangitang, dan Bintauna.",
+      choices: [
+        { label: "Gelar operasi pasar murah di seluruh 6 kecamatan", desc: "Beban warga langsung turun, tapi menguras kas daerah.", days: 1, cost: 2.5, eff: { kepuasan: 2, kepercayaan: 3, stres: 6, allKec: 2, sector: { ekonomi: 3 } } },
+        { label: "Sidak distributor & awasi rantai pasok", desc: "Hemat anggaran & tegas, namun efek harga butuh waktu.", days: 1, cost: 0.7, eff: { kepuasan: -1, kepercayaan: 3, stres: 5, sector: { ketertiban: 3 } } },
+        { label: "Terbitkan imbauan belanja bijak saja", desc: "Warga kecewa karena harga tetap tinggi di pasar.", days: 0, cost: 0, eff: { kepuasan: -6, kepercayaan: -4, stres: 2, sector: { ekonomi: -3 } } }
+      ]
+    },
+    {
+      id: "crs_interpelasi_dprd",
+      icon: "⚖️",
+      tag: "Krisis Politik DPRD",
+      title: "Kritik Tajam & Wacana Hak Interpelasi DPRD",
+      summary: "Beberapa fraksi mempertanyakan lambatnya perbaikan jalan rusak dan pemerataan program antar-kecamatan.",
+      choices: [
+        { label: "Buka forum transparansi & revisi prioritas bersama", desc: "Dukungan DPRD pulih, namun beberapa rencana lama harus dikompromikan.", days: 1, cost: 0.7, eff: { kepuasan: -2, kepercayaan: 3, stres: 6, dprdAll: 10, sector: { birokrasi: 3 } } },
+        { label: "Akomodasi usulan proyek dapil dari fraksi", desc: "Dukungan politik aman cepat, tapi menekan kas & integritas.", days: 0, cost: 2.6, eff: { kepuasan: -1, kepercayaan: -2, integritas: -5, stres: 4, dprdAll: 13 } },
+        { label: "Hadapi terbuka tanpa kompromi anggaran", desc: "Integritas menguat, namun hubungan DPRD membeku.", days: 0, cost: 0, eff: { kepuasan: -1, integritas: 4, stres: 7, dprdAll: -9 } }
+      ]
+    }
+  ];
+
+  /* Helper to avoid "Desa Kel. Bintauna" */
+  function locName(d) {
+    return /^Kel\./i.test(d) ? d : `Desa ${d}`;
+  }
 
   /* 15 Dynamic Procedural Templates across real Bolmut villages */
   const DYNAMIC_TEMPLATES = [
@@ -707,7 +934,7 @@ BolmutSim.Scenarios = (function () {
       tplId: "dyn_abrasi", category: "darurat", tag: "coastal", recommendedOpd: "bpbd", sectorKey: "lingkungan",
       legalRef: "UU 24/2007 tentang Penanggulangan Bencana",
       title: (d) => `Gelombang Pasang & Rob di Pesisir ${d}`,
-      summary: (d, k) => `Pasang laut di Desa ${d} (Kec. ${k}) menggenangi halaman rumah dan perahu nelayan. Warga berharap tanggul penahan cepat dipasang.`,
+      summary: (d, k) => `Pasang laut di ${locName(d)} (Kec. ${k}) menggenangi halaman rumah dan perahu nelayan. Warga berharap tanggul penahan cepat dipasang.`,
       inspectHint: "Karung geobag & bronjong di titik terdalam paling cepat meredam rob sebelum konstruksi permanen.",
       choices: [
         { label: "Bangun penahan rob darurat & siagakan BPBD", desc: "Amankan pemukiman pesisir secara cepat dan terukur.", days: 1, cost: 1.9, best: true, eff: { kepuasan: 7, kepercayaan: 6, stres: 4, support: 8, sector: { lingkungan: 6, ketertiban: 3 } } },
@@ -733,7 +960,7 @@ BolmutSim.Scenarios = (function () {
       tplId: "dyn_irigasi", category: "ekonomi", tag: "agri", recommendedOpd: "pertanian", sectorKey: "pertanian",
       legalRef: "UU 19/2013 Perlindungan Petani",
       title: (d) => `Sedimentasi Saluran Tani di ${d}`,
-      summary: (d, k) => `Saluran air menuju kebun dan sawah warga di Desa ${d} (${k}) menyempit oleh lumpur sehingga mengancam hasil panen.`,
+      summary: (d, k) => `Saluran air menuju kebun dan sawah warga di ${locName(d)} (${k}) menyempit oleh lumpur sehingga mengancam hasil panen.`,
       inspectHint: "Pembersihan padat karya bersama kelompok tani sekaligus perbaikan pintu air memberi hasil paling awet.",
       choices: [
         { label: "Normalisasi saluran & perbaiki pintu air bersama P3A", desc: "Aliran air kembali deras untuk seluruh kelompok tani.", days: 1, cost: 1.8, best: true, eff: { kepuasan: 8, kepercayaan: 6, stres: 3, support: 8, sector: { pertanian: 8, infrastruktur: 4 }, pad: 1.2 } },
@@ -784,7 +1011,7 @@ BolmutSim.Scenarios = (function () {
     {
       tplId: "dyn_jalan", category: "layanan", tag: null, recommendedOpd: "pupr", sectorKey: "infrastruktur",
       legalRef: "UU 23/2014 Urusan Jalan Kabupaten",
-      title: (d) => `Lubang Jalan & Gorong-Gorong Desa ${d}`,
+      title: (d) => `Lubang Jalan & Gorong-Gorong ${locName(d)}`,
       summary: (d, k) => `Beberapa titik jalan utama menuju ${d} (${k}) berlubang dan tergenang sehingga rawan bagi pengendara motor.`,
       inspectHint: "Penambalan hotmix/sirtu padat bersama pembersihan got bahu jalan membuat perbaikan jauh lebih awet.",
       choices: [
@@ -798,7 +1025,7 @@ BolmutSim.Scenarios = (function () {
       tplId: "dyn_air", category: "layanan", tag: null, recommendedOpd: "perkim", sectorKey: "infrastruktur",
       legalRef: "Standar Pelayanan Air Minum Daerah",
       title: (d) => `Krisis Debit Air Bersih Warga ${d}`,
-      summary: (d, k) => `Tekanan air bersih di Desa ${d} (Kec. ${k}) melemah akibat pipa tersumbat dan bak penampungan perlu dikuras.`,
+      summary: (d, k) => `Tekanan air bersih di ${locName(d)} (Kec. ${k}) melemah akibat pipa tersumbat dan bak penampungan perlu dikuras.`,
       inspectHint: "Kuras reservoir + penggantian katup serta tangki air gratis menjaga kenyamanan warga selama perbaikan.",
       choices: [
         { label: "Perbaiki jaringan & kirim mobil tangki air gratis", desc: "Aksi cepat Perkim, Perumda, dan BPBD.", days: 1, cost: 1.7, best: true, eff: { kepuasan: 8, kepercayaan: 7, stres: 4, support: 8, sector: { infrastruktur: 5, kesehatan: 5 } } },
@@ -811,7 +1038,7 @@ BolmutSim.Scenarios = (function () {
       tplId: "dyn_sampah", category: "sosial", tag: null, recommendedOpd: "dlh", sectorKey: "lingkungan",
       legalRef: "UU 18/2008 Pengelolaan Sampah",
       title: (d) => `Penanganan Sampah Plastik di ${d}`,
-      summary: (d, k) => `Tumpukan sampah rumah tangga mulai mengganggu pemandangan & selokan di sekitar Desa ${d} (${k}).`,
+      summary: (d, k) => `Tumpukan sampah rumah tangga mulai mengganggu pemandangan & selokan di sekitar ${locName(d)} (${k}).`,
       inspectHint: "Menyiapkan bak terpilah dan jadwal angkut rutin DLH langsung mengembalikan lingkungan bersih.",
       choices: [
         { label: "Sediakan bak pilah & jadwalkan truk DLH rutin", desc: "Mendukung gerakan Bolmut Bersih dan Bank Sampah.", days: 1, cost: 1.1, best: true, eff: { kepuasan: 7, kepercayaan: 6, stres: 3, support: 7, sector: { lingkungan: 8 } } },
@@ -823,8 +1050,8 @@ BolmutSim.Scenarios = (function () {
     {
       tplId: "dyn_pju", category: "sosial", tag: null, recommendedOpd: "dishub", sectorKey: "ketertiban",
       legalRef: "UU 22/2009 Keselamatan Jalan",
-      title: (d) => `Penerangan Jalan Malam Desa ${d}`,
-      summary: (d, k) => `Warga di jalur masuk Desa ${d} (Kec. ${k}) mengeluhkan ruas jalan gelap gulita selepas magrib.`,
+      title: (d) => `Penerangan Jalan Malam ${locName(d)}`,
+      summary: (d, k) => `Warga di jalur masuk ${locName(d)} (Kec. ${k}) mengeluhkan ruas jalan gelap gulita selepas magrib.`,
       inspectHint: "Lampu LED tenaga surya menghemat anggaran listrik dan menyala stabil walau jaringan padam.",
       choices: [
         { label: "Pasang titik LED tenaga surya di ruas rawan", desc: "Meningkatkan rasa aman dan aktivitas ekonomi malam.", days: 1, cost: 1.2, best: true, eff: { kepuasan: 7, kepercayaan: 5, stres: 3, support: 7, sector: { ketertiban: 6, infrastruktur: 4 } } },
@@ -836,7 +1063,7 @@ BolmutSim.Scenarios = (function () {
     {
       tplId: "dyn_digital", category: "layanan", tag: null, recommendedOpd: "diskominfo", sectorKey: "birokrasi",
       legalRef: "Program Sistem Pemerintahan Berbasis Elektronik",
-      title: (d) => `Layanan Kependudukan & Sinyal Desa ${d}`,
+      title: (d) => `Layanan Kependudukan & Sinyal ${locName(d)}`,
       summary: (d, k) => `Warga ${d} (${k}) sering bolak-balik ke ibu kota kecamatan karena koneksi layanan daring di kantor desa tersendat.`,
       inspectHint: "Jemput bola layanan Dukcapil + penguat sinyal WiFi balai desa memangkas waktu & biaya warga.",
       choices: [
@@ -863,7 +1090,7 @@ BolmutSim.Scenarios = (function () {
       tplId: "dyn_umkm_modal", category: "ekonomi", tag: null, recommendedOpd: "perindagkop", sectorKey: "ekonomi",
       legalRef: "Program Pemberdayaan Usaha Mikro Daerah",
       title: (d) => `Lesunya Pasar Mingguan & Lapak UMKM ${d}`,
-      summary: (d, k) => `Pedagang kecil di Desa ${d} (${k}) mengeluhkan lapak sempit dan kurangnya pembeli pada hari pasaran.`,
+      summary: (d, k) => `Pedagang kecil di ${locName(d)} (${k}) mengeluhkan lapak sempit dan kurangnya pembeli pada hari pasaran.`,
       inspectHint: "Kanopi sederhana + pembayaran QRIS bersama Bapenda membuat pasar lebih nyaman dan tertib.",
       choices: [
         { label: "Pasang tenda rapi, penerangan & sosialisasi QRIS", desc: "Pembeli nyaman dan retribusi pasar tercatat bersih.", days: 1, cost: 1.4, best: true, eff: { kepuasan: 7, kepercayaan: 6, stres: 3, support: 8, sector: { ekonomi: 7 }, pad: 1.2 } },
@@ -910,11 +1137,13 @@ BolmutSim.Scenarios = (function () {
     { dx: 52, dy: -4 }
   ];
 
-  function generateDynamicIssue(kecId, seq, lowSectorKey) {
+  function generateDynamicIssue(kecId, seq, lowSectorKey, recentTplIds) {
     const D = BolmutSim.Data;
     const k = D.getKecamatan(kecId);
-    // Prefer template matching low sector if available
-    let pool = lowSectorKey ? DYNAMIC_TEMPLATES.filter((t) => t.sectorKey === lowSectorKey) : [];
+    const blocked = new Set(recentTplIds || []);
+    // Prefer template matching low sector & not recently used
+    let pool = lowSectorKey ? DYNAMIC_TEMPLATES.filter((t) => t.sectorKey === lowSectorKey && !blocked.has(t.tplId)) : [];
+    if (!pool.length) pool = DYNAMIC_TEMPLATES.filter((t) => !blocked.has(t.tplId));
     if (!pool.length) pool = DYNAMIC_TEMPLATES;
     const tpl = pool[Math.floor(Math.random() * pool.length)];
     const desa = D.randomDesa(kecId, tpl.tag);
@@ -922,6 +1151,7 @@ BolmutSim.Scenarios = (function () {
 
     return {
       id: `dyn_${seq}_${tpl.tplId}`,
+      tplId: tpl.tplId,
       isDynamic: true,
       kecamatanId: kecId,
       desa: desa,
@@ -935,6 +1165,309 @@ BolmutSim.Scenarios = (function () {
       inspected: false,
       choices: tpl.choices.map((c) => ({ ...c, eff: { ...c.eff, sector: c.eff.sector ? { ...c.eff.sector } : undefined } }))
     };
+  }
+
+  /* 10 Dynamic OPD Approval Templates (6 aman + 4 rawan) */
+  const DYNAMIC_APPROVAL_TEMPLATES = [
+    {
+      tplId: "dapp_sekolah", risk: "aman", sender: "Dinas Pendidikan & Kebudayaan",
+      title: (d, k) => `Rehab Ruang Kelas & Pojok Baca di ${locName(d)}`,
+      summary: (d, k) => `Usulan perbaikan plafon, pengecatan, dan buku bacaan untuk SD negeri di ${locName(d)}, Kec. ${k}.`,
+      advice: "Mendukung layanan dasar pendidikan merata.",
+      effects: {
+        setujui: { kepuasan: 5, kepercayaan: 4, integritas: 2, kas: -1.1, msg: "Perbaikan sekolah disetujui dan langsung dikerjakan." },
+        catatan: { kepuasan: 5, kepercayaan: 5, integritas: 3, kas: -1.0, msg: "Disahkan dengan catatan pengawasan mutu bahan oleh Inspektorat." },
+        kembalikan: { kepuasan: -4, kepercayaan: -3, integritas: 0, kas: 0, msg: "Perbaikan ruang kelas tertunda." }
+      }
+    },
+    {
+      tplId: "dapp_obat", risk: "aman", sender: "Dinas Kesehatan",
+      title: (d, k) => `Pengadaan Obat Esensial Puskesmas ${k}`,
+      summary: (d, k) => `Penambahan stok obat dasar, vaksin rutin, dan reagen pemeriksaan untuk melayani warga sekitar ${locName(d)}.`,
+      advice: "Prioritas layanan kesehatan warga.",
+      effects: {
+        setujui: { kepuasan: 5, kepercayaan: 5, integritas: 2, kas: -1.2, msg: "Stok obat Puskesmas aman untuk beberapa bulan ke depan." },
+        catatan: { kepuasan: 5, kepercayaan: 6, integritas: 3, kas: -1.1, msg: "Disetujui lewat e-Katalog agar harga transparan." },
+        kembalikan: { kepuasan: -5, kepercayaan: -4, integritas: -1, kas: 0, msg: "Pasien mengeluhkan keterbatasan stok obat." }
+      }
+    },
+    {
+      tplId: "dapp_jalan_desa", risk: "aman", sender: "Dinas PUPR",
+      title: (d, k) => `Peningkatan Jalan Penghubung ${locName(d)}`,
+      summary: (d, k) => `Pemeliharaan berkala dan penambalan ruas jalan kabupaten menuju ${locName(d)}, Kec. ${k}.`,
+      advice: "Memperlancar distribusi hasil kebun & mobilitas warga.",
+      effects: {
+        setujui: { kepuasan: 6, kepercayaan: 4, integritas: 1, kas: -1.4, msg: "Pemeliharaan jalan dimulai pekan depan." },
+        catatan: { kepuasan: 5, kepercayaan: 6, integritas: 3, kas: -1.3, msg: "Disahkan dengan wajib uji ketebalan aspal." },
+        kembalikan: { kepuasan: -4, kepercayaan: -3, integritas: 0, kas: 0, msg: "Perbaikan jalan ditunda; warga kecewa." }
+      }
+    },
+    {
+      tplId: "dapp_bibit", risk: "aman", sender: "Dinas Pertanian",
+      title: (d, k) => `Bantuan Bibit Unggul & Sarana Tani ${k}`,
+      summary: (d, k) => `Distribusi bibit jagung/kelapa unggul untuk kelompok tani aktif di ${locName(d)}, Kec. ${k}.`,
+      advice: "Mendorong produktivitas pertanian rakyat.",
+      effects: {
+        setujui: { kepuasan: 5, kepercayaan: 4, integritas: 2, kas: -1.0, pad: 0.7, msg: "Bibit disalurkan ke kelompok tani sesuai musim tanam." },
+        catatan: { kepuasan: 5, kepercayaan: 5, integritas: 3, kas: -0.9, pad: 0.8, msg: "Disetujui dengan pendampingan penyuluh lapangan." },
+        kembalikan: { kepuasan: -4, kepercayaan: -3, integritas: 0, kas: 0, msg: "Kelompok tani menunda jadwal tanam." }
+      }
+    },
+    {
+      tplId: "dapp_nelayan", risk: "aman", sender: "Dinas Perikanan",
+      title: (d, k) => `Paket Alat Tangkap Ramah Lingkungan ${locName(d)}`,
+      summary: (d, k) => `Bantuan jaring ramah ekosistem & lampu navigasi perahu bagi nelayan kecil di Kec. ${k}.`,
+      advice: "Mendukung kelestarian laut & ekonomi pesisir.",
+      effects: {
+        setujui: { kepuasan: 5, kepercayaan: 4, integritas: 2, kas: -1.1, pad: 0.6, msg: "Nelayan menerima alat tangkap ramah lingkungan." },
+        catatan: { kepuasan: 5, kepercayaan: 5, integritas: 3, kas: -1.0, pad: 0.7, msg: "Disahkan dengan verifikasi kartu nelayan aktif." },
+        kembalikan: { kepuasan: -4, kepercayaan: -3, integritas: 0, kas: 0, msg: "Bantuan nelayan tertunda." }
+      }
+    },
+    {
+      tplId: "dapp_digital_kec", risk: "aman", sender: "Diskominfo & Setda",
+      title: (d, k) => `Digitalisasi Arsip & Layanan Kec. ${k}`,
+      summary: (d, k) => `Integrasi loket surat online di kantor kecamatan & titik WiFi pelayanan warga dekat ${locName(d)}.`,
+      advice: "Mempercepat birokrasi dan menekan biaya transport warga.",
+      effects: {
+        setujui: { kepuasan: 4, kepercayaan: 5, integritas: 3, kas: -0.7, msg: "Layanan surat kecamatan kini lebih cepat dan rapi." },
+        catatan: { kepuasan: 4, kepercayaan: 6, integritas: 4, kas: -0.6, msg: "Disetujui dengan standar keamanan data daerah." },
+        kembalikan: { kepuasan: -2, kepercayaan: -2, integritas: 0, kas: 0, msg: "Digitalisasi kecamatan tertunda." }
+      }
+    },
+    {
+      tplId: "dapp_stuban", risk: "rawan", sender: "Tim Kegiatan Setda",
+      title: (d, k) => `Usulan Studi Banding Luar Provinsi Rombongan Besar`,
+      summary: (d, k) => `Proposal perjalanan dinas 18 orang ke luar pulau selama 5 hari dengan agenda umum tanpa target luaran terukur.`,
+      advice: "Peringatan: boros anggaran di tengah kebutuhan infrastruktur dasar.",
+      effects: {
+        setujui: { kepuasan: -7, kepercayaan: -9, integritas: -10, kas: -2.2, msg: "Publik mengkritik studi banding besar di tengah jalan desa rusak!" },
+        catatan: { kepuasan: -1, kepercayaan: 2, integritas: 1, kas: -0.5, msg: "Dibatasi maksimal 3 perwakilan teknis dengan laporan tertulis." },
+        kembalikan: { kepuasan: 5, kepercayaan: 7, integritas: 7, kas: 0, msg: "Penghematan tegas! Warga memuji prioritas anggaran yang waras." }
+      }
+    },
+    {
+      tplId: "dapp_mebeler", risk: "rawan", sender: "Bagian Pengadaan",
+      title: (d, k) => `Pengadaan Mebeler Kantor di Atas Harga Satuan`,
+      summary: (d, k) => `Rencana belanja meja dan kursi rapat baru tanpa perbandingan e-Katalog, nilai pengajuan 35% lebih tinggi dari harga pasar.`,
+      advice: "Peringatan keras: rawan temuan BPK & pemborosan APBD.",
+      effects: {
+        setujui: { kepuasan: -6, kepercayaan: -10, integritas: -13, kas: -1.8, msg: "Risiko temuan audit BPK! Harga pengadaan terlalu tinggi." },
+        catatan: { kepuasan: 2, kepercayaan: 4, integritas: 4, kas: -0.6, msg: "Diperintahkan revisi ulang melalui e-Katalog resmi." },
+        kembalikan: { kepuasan: 5, kepercayaan: 8, integritas: 8, kas: 0, msg: "Berkas ditolak tegas! Keuangan daerah aman dari mark-up." }
+      }
+    },
+    {
+      tplId: "dapp_lahan_pesisir", risk: "rawan", sender: "Proposal Pihak Ketiga",
+      title: (d, k) => `Rekomendasi Alih Fungsi Sempadan Pantai ${locName(d)}`,
+      summary: (d, k) => `Permohonan pemanfaatan garis pantai di Kec. ${k} tanpa dokumen kajian lingkungan DLH dan izin tata ruang lengkap.`,
+      advice: "Peringatan: memperparah abrasi dan melanggar aturan sempadan pantai.",
+      effects: {
+        setujui: { kepuasan: -8, kepercayaan: -10, integritas: -12, kas: 1.0, msg: "Aktivis lingkungan & nelayan memprotes keras alih fungsi pantai!" },
+        catatan: { kepuasan: 2, kepercayaan: 3, integritas: 3, kas: 0, msg: "Ditunda hingga kajian RTRW & AMDAL DLH lengkap." },
+        kembalikan: { kepuasan: 5, kepercayaan: 8, integritas: 8, kas: 0, msg: "Ditolak tegas demi menjaga kelestarian pesisir Bolmut!" }
+      }
+    },
+    {
+      tplId: "dapp_honor_ganda", risk: "rawan", sender: "Proposal Panitia Acara",
+      title: (d, k) => `Pengajuan Honorarium Panitia Ganda Acara ${k}`,
+      summary: (d, k) => `Daftar usulan honor panitia memuat nama pejabat yang sama di 3 sub-kegiatan sekaligus melebihi standar biaya.`,
+      advice: "Peringatan: melanggar standar satuan harga & prinsip akuntabilitas.",
+      effects: {
+        setujui: { kepuasan: -5, kepercayaan: -8, integritas: -11, kas: -0.9, msg: "Rawan temuan Inspektorat & BPK akibat honor ganda." },
+        catatan: { kepuasan: 2, kepercayaan: 5, integritas: 5, kas: -0.3, msg: "Dicoret duplikasi nama; hanya dibayar sesuai aturan." },
+        kembalikan: { kepuasan: 4, kepercayaan: 7, integritas: 7, kas: 0, msg: "Disiplin anggaran terjaga! Semua OPD diminta patuh aturan." }
+      }
+    }
+  ];
+
+  function generateDynamicApproval(seq, recentTplIds) {
+    const D = BolmutSim.Data;
+    const blocked = new Set(recentTplIds || []);
+    let pool = DYNAMIC_APPROVAL_TEMPLATES.filter((t) => !blocked.has(t.tplId));
+    if (!pool.length) pool = DYNAMIC_APPROVAL_TEMPLATES;
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const k = D.KECAMATAN[Math.floor(Math.random() * D.KECAMATAN.length)];
+    const desa = D.randomDesa(k.id, tpl.risk === "rawan" && tpl.tplId === "dapp_lahan_pesisir" ? "coastal" : null);
+    return {
+      id: `dyn_app_${seq}`,
+      tplId: tpl.tplId,
+      isDynamic: true,
+      title: tpl.title(desa, k.name),
+      sender: tpl.sender,
+      summary: tpl.summary(desa, k.name),
+      risk: tpl.risk,
+      advice: tpl.advice,
+      effects: {
+        setujui: { ...tpl.effects.setujui },
+        catatan: { ...tpl.effects.catatan },
+        kembalikan: { ...tpl.effects.kembalikan }
+      }
+    };
+  }
+
+  /* 10 Dynamic Invitation Templates */
+  const DYNAMIC_INVITATION_TEMPLATES = [
+    { tplId: "dinv_dialog", urgency: "Tinggi", tag: null, title: (d, k) => `Dialog Terbuka & Serap Aspirasi Warga ${locName(d)}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 5, stres: 5, supportKec: { id: k.id, val: 6 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4, supportKec: { id: k.id, val: 3 } }) },
+    { tplId: "dinv_pasar", urgency: "Sedang", tag: null, title: (d, k) => `Tinjau & Peresmian Sarana Pasar Rakyat ${k}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 4, stres: 4, pad: 0.5, supportKec: { id: k.id, val: 6 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4, supportKec: { id: k.id, val: 3 } }) },
+    { tplId: "dinv_nelayan", urgency: "Sedang", tag: "coastal", title: (d, k) => `Temu Nelayan & Doa Keselamatan Melaut ${locName(d)}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 4, stres: 4, supportKec: { id: k.id, val: 7 }, sector: { perikanan: 3 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4, supportKec: { id: k.id, val: 3 } }) },
+    { tplId: "dinv_tani", urgency: "Sedang", tag: "agri", title: (d, k) => `Sarasehan Kelompok Tani & Perkebunan ${locName(d)}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 4, stres: 4, supportKec: { id: k.id, val: 7 }, sector: { pertanian: 3 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4, supportKec: { id: k.id, val: 3 } }) },
+    { tplId: "dinv_bpbd", urgency: "Tinggi", tag: null, title: (d, k) => `Apel Kesiapsiagaan Bencana Kecamatan ${k}`, hadir: (k) => ({ kepuasan: 4, kepercayaan: 5, stres: 5, supportKec: { id: k.id, val: 5 }, sector: { lingkungan: 3, ketertiban: 3 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 5, sector: { ketertiban: 2 } }) },
+    { tplId: "dinv_pemuda", urgency: "Rendah", tag: null, title: (d, k) => `Pelepasan Kontingen Pelajar & Pemuda ${k}`, hadir: (k) => ({ kepuasan: 4, kepercayaan: 4, stres: 3, supportKec: { id: k.id, val: 5 }, sector: { pendidikan: 2 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 1, cohesion: 4 }) },
+    { tplId: "dinv_posyandu", urgency: "Sedang", tag: null, title: (d, k) => `Kunjungan Layanan Posyandu & Kesehatan ${locName(d)}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 5, stres: 4, supportKec: { id: k.id, val: 6 }, sector: { kesehatan: 4 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4, sector: { kesehatan: 2 } }) },
+    { tplId: "dinv_rakor", urgency: "Tinggi", tag: null, title: (d, k) => `Rakor Evaluasi Penyerapan Anggaran OPD (${k})`, hadir: (k) => ({ kepuasan: 2, kepercayaan: 5, stres: 6, dprdAll: 4, sector: { birokrasi: 3 } }), wakil: (k) => ({ kepuasan: 1, kepercayaan: 2, cohesion: 5, dprdAll: 2 }) },
+    { tplId: "dinv_wisata", urgency: "Rendah", tag: "coastal", title: (d, k) => `Pembukaan Bazar UMKM & Wisata Pesisir ${locName(d)}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 4, stres: 3, pad: 0.6, supportKec: { id: k.id, val: 6 }, sector: { pariwisata: 3, ekonomi: 2 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4 }) },
+    { tplId: "dinv_adat", urgency: "Sedang", tag: null, title: (d, k) => `Silaturahmi Tokoh Masyarakat & Kerukunan ${k}`, hadir: (k) => ({ kepuasan: 5, kepercayaan: 5, stres: 3, supportKec: { id: k.id, val: 6 }, sector: { ketertiban: 2 } }), wakil: (k) => ({ kepuasan: 2, kepercayaan: 2, cohesion: 4 }) }
+  ];
+
+  function generateDynamicInvitation(seq, kecId, recentTplIds) {
+    const D = BolmutSim.Data;
+    const blocked = new Set(recentTplIds || []);
+    let pool = DYNAMIC_INVITATION_TEMPLATES.filter((t) => !blocked.has(t.tplId));
+    if (!pool.length) pool = DYNAMIC_INVITATION_TEMPLATES;
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const k = D.getKecamatan(kecId);
+    const desa = D.randomDesa(k.id, tpl.tag);
+    return {
+      id: `dyn_inv_${seq}`,
+      tplId: tpl.tplId,
+      isDynamic: true,
+      title: tpl.title(desa, k.name),
+      loc: `${desa}, Kec. ${k.name}`,
+      urgency: tpl.urgency,
+      hadir: tpl.hadir(k),
+      wakil: tpl.wakil(k)
+    };
+  }
+
+  /* Reactive Dynamic Warganet Generator */
+  const WG_HANDLES = ["@suara_pesisir", "@kabar_boroko", "@anak_muda_bolmut", "@pedagang_pasar", "@petani_maju", "@nelayan_utara", "@ibu_cerdas", "@alumni_rantau", "@pemuda_desa", "@pantau_layanan", "@kopi_sore", "@warga_peduli"];
+
+  function pickOne(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function generateReactiveWarganet(state) {
+    const D = BolmutSim.Data;
+    const out = [];
+    const usedHandles = new Set();
+    const takeHandle = (fallback) => {
+      const avail = WG_HANDLES.filter((h) => !usedHandles.has(h));
+      const h = avail.length ? pickOne(avail) : fallback;
+      usedHandles.add(h);
+      return h;
+    };
+
+    // Slot 1: Crisis > Seasonal Event > Active Issue
+    if (state.activeCrisis) {
+      const c = state.activeCrisis;
+      const texts = [
+        `Ramai sekali pembahasan "${c.title}" hari ini. Semoga Pemkab Bolmut segera mengambil keputusan paling bijak!`,
+        `Situasi "${c.title}" mulai terasa dampaknya di warga. Kami tunggu tindakan nyata dan transparan dari Pak/Bu Bupati.`,
+        `Bagaimana langkah cepat pemerintah menghadapi "${c.title}"? Warga siap mendukung kalau solusinya jelas.`
+      ];
+      out.push({
+        id: `wg_crs_${state.week}_${Math.floor(Math.random() * 999)}`,
+        isReactive: true,
+        author: takeHandle("@info_bolmut"),
+        loc: "Boroko",
+        text: pickOne(texts),
+        replied: false,
+        replyText: ""
+      });
+    } else if (state.activeEvent) {
+      const ev = state.activeEvent;
+      const texts = [
+        `Semarak sekali bulan ini menyambut "${ev.title}"! Semoga UMKM dan warga lokal ikut kebagian berkahnya.`,
+        `Agenda "${ev.title}" dinanti banyak keluarga di 6 kecamatan. Ditunggu kabar pelaksanaannya dari Kantor Bupati!`,
+        `Momen "${ev.title}" pas sekali untuk mempererat persaudaraan Mototompiaan di Bolmut.`
+      ];
+      out.push({
+        id: `wg_evt_${state.week}_${Math.floor(Math.random() * 999)}`,
+        isReactive: true,
+        author: takeHandle("@komunitas_boroko"),
+        loc: "Boroko",
+        text: pickOne(texts),
+        replied: false,
+        replyText: ""
+      });
+    } else if (state.activeIssues && state.activeIssues.length) {
+      const iss = pickOne(state.activeIssues);
+      const k = D.getKecamatan(iss.kecamatanId);
+      const texts = [
+        `Pekan ini di ${locName(iss.desa)} (${k.name}) lagi ramai soal "${iss.title}". Mohon perhatian OPD terkait ya.`,
+        `Izin lapor Pak/Bu Bupati, kondisi "${iss.title}" di ${iss.desa} sudah mulai dikeluhkan warga sekitar.`,
+        `Semoga "${iss.title}" di Kec. ${k.name} masuk prioritas penanganan minggu ini biar aktivitas kembali lancar.`,
+        `Banyak warga ${iss.desa} bertanya kapan "${iss.title}" ditindaklanjuti. Ditunggu solusinya!`
+      ];
+      out.push({
+        id: `wg_iss_${state.week}_${Math.floor(Math.random() * 999)}`,
+        isReactive: true,
+        author: takeHandle(`@warga_${k.id.replace(/_/g, "")}`),
+        loc: `${iss.desa}, ${k.name}`,
+        text: pickOne(texts),
+        replied: false,
+        replyText: ""
+      });
+    }
+
+    // Slot 2: Governance condition reaction (PAD / Kepuasan / WTP / Lowest Kecamatan)
+    const condPool = [];
+    if (state.padAmbition === "ambisius") {
+      condPool.push({
+        loc: "Pasar Boroko",
+        text: "Penagihan retribusi belakangan terasa lebih ketat karena target PAD naik. Tolong dibarengi fasilitas pasar yang makin nyaman ya."
+      });
+    }
+    if (state.stats && state.stats.wtpCount > 0) {
+      condPool.push({
+        loc: "Boroko",
+        text: `Bangga Bolmut sudah ${state.stats.wtpCount}× meraih Opini WTP! Semoga transparansi anggaran terus dipertahankan.`
+      });
+    }
+    if (state.kepuasan >= 72) {
+      condPool.push({
+        loc: "Kaidipang",
+        text: "Kinerja layanan daerah terasa membaik bulan-bulan ini. Pertahankan ritme blusukan ke desa-desa ya!"
+      });
+    } else if (state.kepuasan < 48) {
+      condPool.push({
+        loc: "Bolangitang",
+        text: "Jujur banyak warga masih kurang puas dengan kecepatan layanan. Semoga pekan depan ada terobosan nyata."
+      });
+    }
+    const lowKec = (state.kecamatan || []).slice().sort((a, b) => a.support - b.support)[0];
+    if (lowKec) {
+      const kTexts = [
+        `Kapan nih rombongan Bupati sempat mampir dan ngobrol santai lagi di Kec. ${lowKec.name}? Banyak aspirasi menunggu.`,
+        `Warga di ${lowKec.name} berharap porsi pembangunan tahun ini lebih merata sampai ke dusun-dusun kami.`,
+        `Suara dari timur/barat: semoga jalan dan fasilitas umum di ${lowKec.name} ikut tersentuh program prioritas.`
+      ];
+      condPool.push({ loc: lowKec.name, text: pickOne(kTexts) });
+    }
+    if (state.activeIssues && state.activeIssues.length > 1) {
+      const iss2 = state.activeIssues[state.activeIssues.length - 1];
+      const k2 = D.getKecamatan(iss2.kecamatanId);
+      condPool.push({
+        loc: k2.name,
+        text: `Di grup desa lagi viral bahasan "${iss2.title}" (${iss2.desa}). Kalau bisa ditinjau lapangan langsung makin mantap!`
+      });
+    }
+
+    const prevTexts = new Set((state.warganet || []).map((w) => w.text));
+    const filteredCond = condPool.filter((c) => !prevTexts.has(c.text));
+    const pickedCond = pickOne(filteredCond.length ? filteredCond : condPool);
+    out.push({
+      id: `wg_cnd_${state.week}_${Math.floor(Math.random() * 999)}`,
+      isReactive: true,
+      author: takeHandle("@pantau_bolmut"),
+      loc: pickedCond.loc,
+      text: pickedCond.text,
+      replied: false,
+      replyText: ""
+    });
+
+    return out;
   }
 
   /* 6 Seasonal / Calendar Events tied to Bolmut's year */
@@ -1046,8 +1579,15 @@ BolmutSim.Scenarios = (function () {
 
   return {
     ISSUES: ISSUES,
+    CRISES: CRISES,
+    GRATIFICATION_OFFERS: GRATIFICATION_OFFERS,
     DYNAMIC_TEMPLATES: DYNAMIC_TEMPLATES,
+    DYNAMIC_APPROVAL_TEMPLATES: DYNAMIC_APPROVAL_TEMPLATES,
+    DYNAMIC_INVITATION_TEMPLATES: DYNAMIC_INVITATION_TEMPLATES,
     generateDynamicIssue: generateDynamicIssue,
+    generateDynamicApproval: generateDynamicApproval,
+    generateDynamicInvitation: generateDynamicInvitation,
+    generateReactiveWarganet: generateReactiveWarganet,
     SEASONAL_EVENTS: SEASONAL_EVENTS,
     APPROVALS: APPROVALS,
     INVITATIONS: INVITATIONS,

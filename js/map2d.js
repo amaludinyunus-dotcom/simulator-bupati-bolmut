@@ -191,8 +191,13 @@ BolmutSim.Map2D = (function () {
       if (Math.abs(dx) < 52 && dy > -34 && dy < 44) {
         dy = dy < 6 ? -44 : 62;
       }
-      const px = kec.labelPos.x + dx;
-      const py = kec.labelPos.y + dy - 10;
+      let px = kec.labelPos.x + dx;
+      let py = kec.labelPos.y + dy - 10;
+      // Guard BOROKO landmark label area so pins never overlap text
+      if (px >= 242 && px <= 308 && py >= 210 && py <= 278) {
+        px = px < 274 ? 228 : 316;
+        py = 282;
+      }
       const col = CAT_COLORS[iss.category] || "#1f78b4";
       const symbol = iss.category === "darurat" ? "!" : iss.category === "ekonomi" ? "Rp" : iss.category === "sosial" ? "●" : "✦";
       return `

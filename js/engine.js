@@ -8,6 +8,76 @@ BolmutSim.Engine = (function () {
   const SAVE_KEY = "bolmut_sim_saves_v1";
   const MAX_SLOTS = 3;
 
+  const DIFFICULTY_PROFILES = {
+    realistis: {
+      id: "realistis",
+      label: "Realistis",
+      startKepuasan: 54,
+      startKepercayaan: 56,
+      startKas: 12.5,
+      weeklyKasBase: 1.4,
+      paripurnaKas: 8.5,
+      gainScale: 0.42,
+      approvalScale: 0.42,
+      eventScale: 0.5,
+      warganetSat: 0,
+      warganetTrust: 2,
+      unresolvedNormal: 3,
+      unresolvedDarurat: 5,
+      maxDelegationsPerWeek: 2,
+      delegationCost: 0.5,
+      delegationSatGood: 1,
+      dprdAgreeThreshold: 62,
+      crisisInterval: 3,
+      expectationDecay: true,
+      showBestStar: false
+    },
+    santai: {
+      id: "santai",
+      label: "Santai",
+      startKepuasan: 62,
+      startKepercayaan: 64,
+      startKas: 22.0,
+      weeklyKasBase: 2.3,
+      paripurnaKas: 12.5,
+      gainScale: 0.75,
+      approvalScale: 0.75,
+      eventScale: 0.8,
+      warganetSat: 1,
+      warganetTrust: 2,
+      unresolvedNormal: 2,
+      unresolvedDarurat: 4,
+      maxDelegationsPerWeek: 4,
+      delegationCost: 0,
+      delegationSatGood: 2,
+      dprdAgreeThreshold: 56,
+      crisisInterval: 6,
+      expectationDecay: false,
+      showBestStar: true
+    }
+  };
+
+  function getDifficultyProfile(stateOrMode) {
+    const key = typeof stateOrMode === "string"
+      ? stateOrMode
+      : (stateOrMode && stateOrMode.difficulty) || "realistis";
+    return DIFFICULTY_PROFILES[key] || DIFFICULTY_PROFILES.realistis;
+  }
+
+  function scalePositiveStat(currentVal, rawDelta, scale, useDiminishing) {
+    if (!rawDelta) return 0;
+    if (rawDelta < 0) return rawDelta; // Penalties always apply in full
+    let factor = scale;
+    if (useDiminishing) {
+      if (currentVal >= 90) factor *= 0.12;
+      else if (currentVal >= 82) factor *= 0.25;
+      else if (currentVal >= 72) factor *= 0.5;
+    }
+    const scaled = Math.round(rawDelta * factor);
+    if (scaled === 0 && rawDelta >= 2 && (!useDiminishing || currentVal < 90)) return 1;
+    return scaled;
+  }
+
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, Math.round(v)));
   }
@@ -29,18 +99,39 @@ BolmutSim.Engine = (function () {
     return `${prefix}_${Math.random().toString(36).slice(2, 8)}_${Date.now().toString(36).slice(-3)}`;
   }
 
-  /* ---- Backward-compatible v1 -> v2.0 Save Migration ---- */
+  /* ---- Backward-compatible v1..v2.3 -> v3.0 Save Migration ---- */
   function migrateState(state) {
     if (!state || typeof state !== "object") return state;
     if (typeof state.dynamicSeq !== "number") state.dynamicSeq = 1;
     if (state.activeEvent === undefined) state.activeEvent = null;
     if (!Array.isArray(state.handledEvents)) state.handledEvents = [];
+    if (state.activeCrisis === undefined) state.activeCrisis = null;
+    if (!Array.isArray(state.recentCrisisIds)) state.recentCrisisIds = [];
+    if (!Array.isArray(state.recentDynamicTplIds)) state.recentDynamicTplIds = [];
+    if (!Array.isArray(state.recentApprovalTplIds)) state.recentApprovalTplIds = [];
+    if (!Array.isArray(state.recentInvitationIds)) state.recentInvitationIds = [];
+    if (!Array.isArray(state.recentInvitationTplIds)) state.recentInvitationTplIds = [];
+    if (!Array.isArray(state.recentWarganetIds)) state.recentWarganetIds = [];
+    if (typeof state.weeklyDelegationsUsed !== "number") state.weeklyDelegationsUsed = 0;
+    if (typeof state.sanctionLevel !== "number") state.sanctionLevel = 0;
+    if (typeof state.lowPerfStreak !== "number") state.lowPerfStreak = 0;
+    if (typeof state.gameOver !== "boolean") state.gameOver = false;
+    if (typeof state.onboardingSeen !== "boolean") state.onboardingSeen = true;
+    if (!state.opdHeads || typeof state.opdHeads !== "object") state.opdHeads = {};
+    if (!state.opdRotateCooldown || typeof state.opdRotateCooldown !== "object") state.opdRotateCooldown = {};
+    if (!state.dompet || typeof state.dompet !== "object") state.dompet = { savings: 42, operational: 12.5, monthlySalary: 18.5, lhkpnDone: false, sedekahCount: 0 };
+    if (!Array.isArray(state.dompet.businesses)) state.dompet.businesses = [];
+    if (state.dompet.gratificationOffer === undefined) state.dompet.gratificationOffer = null;
     if (!state.stats || typeof state.stats !== "object") state.stats = {};
     if (typeof state.stats.wtpCount !== "number") state.stats.wtpCount = 0;
     if (typeof state.stats.musimBaratHandled !== "number") state.stats.musimBaratHandled = 0;
     if (typeof state.stats.hutBolmutCount !== "number") state.stats.hutBolmutCount = 0;
     if (typeof state.stats.dynamicResolved !== "number") state.stats.dynamicResolved = 0;
-    state.version = "2.0";
+    if (typeof state.stats.crisesHandled !== "number") state.stats.crisesHandled = 0;
+    if (typeof state.stats.rotationsDone !== "number") state.stats.rotationsDone = 0;
+    if (typeof state.stats.gratRejected !== "number") state.stats.gratRejected = 0;
+    if (!DIFFICULTY_PROFILES[state.difficulty]) state.difficulty = "realistis";
+    state.version = "3.0";
     return state;
   }
 
@@ -104,14 +195,29 @@ BolmutSim.Engine = (function () {
     if (state.activityLog.length > 40) state.activityLog.length = 40;
   }
 
+  function pushCooldown(arr, val, limit) {
+    if (!Array.isArray(arr) || !val) return;
+    const idx = arr.indexOf(val);
+    if (idx >= 0) arr.splice(idx, 1);
+    arr.unshift(val);
+    if (arr.length > limit) arr.length = limit;
+  }
+
   function pickWeeklyItems(state) {
     const S = BolmutSim.Scenarios;
     const D = BolmutSim.Data;
     const activeIds = new Set((state.activeIssues || []).map((i) => i.id));
-    const recentlyResolved = new Set(state.recentIssueIds || []);
+    if (!Array.isArray(state.recentDynamicTplIds)) state.recentDynamicTplIds = [];
+    if (!Array.isArray(state.recentApprovalIds)) state.recentApprovalIds = [];
+    if (!Array.isArray(state.recentApprovalTplIds)) state.recentApprovalTplIds = [];
+    if (!Array.isArray(state.recentInvitationIds)) state.recentInvitationIds = [];
+    if (!Array.isArray(state.recentInvitationTplIds)) state.recentInvitationTplIds = [];
+    if (!Array.isArray(state.recentWarganetIds)) state.recentWarganetIds = [];
+
+    const recentlyUsedIss = new Set(state.recentIssueIds || []);
 
     // Mix 2 curated issues + 2 dynamic procedural village issues across distinct kecamatans
-    const pool = shuffle(S.ISSUES.filter((i) => !activeIds.has(i.id) && !recentlyResolved.has(i.id)));
+    const pool = shuffle(S.ISSUES.filter((i) => !activeIds.has(i.id) && !recentlyUsedIss.has(i.id)));
     const fallback = shuffle(S.ISSUES.filter((i) => !activeIds.has(i.id)));
     const chosen = [];
     const usedKec = new Set();
@@ -122,13 +228,14 @@ BolmutSim.Engine = (function () {
         if (!usedKec.has(item.kecamatanId) && !chosen.some((c) => c.id === item.id)) {
           chosen.push({ ...item, inspected: false });
           usedKec.add(item.kecamatanId);
+          pushCooldown(state.recentIssueIds, item.id, 14);
         }
       }
     };
     tryPickCurated(pool, 2);
     if (chosen.length < 2) tryPickCurated(fallback, 2);
 
-    // Find lowest sectors to steer dynamic issues realistically
+    // Find lowest sectors to steer dynamic issues realistically (with template cooldown!)
     const lowSectors = (state.sectors || []).slice().sort((a, b) => a.value - b.value).filter((s) => s.value < 62).map((s) => s.id);
     const remainingKecs = shuffle(D.KECAMATAN.map((k) => k.id).filter((id) => !usedKec.has(id)));
 
@@ -136,20 +243,35 @@ BolmutSim.Engine = (function () {
       const kId = remainingKecs[i % remainingKecs.length] || D.KECAMATAN[i % D.KECAMATAN.length].id;
       const lowKey = lowSectors.length ? lowSectors[i % lowSectors.length] : null;
       state.dynamicSeq = (state.dynamicSeq || 0) + 1;
-      chosen.push(S.generateDynamicIssue(kId, state.dynamicSeq, lowKey));
+      const dynIss = S.generateDynamicIssue(kId, state.dynamicSeq, lowKey, state.recentDynamicTplIds);
+      pushCooldown(state.recentDynamicTplIds, dynIss.tplId, 8);
+      chosen.push(dynIss);
       usedKec.add(kId);
     }
     state.activeIssues = chosen;
 
-    // 2 approvals
-    const usedApp = new Set(state.recentApprovalIds || []);
+    // 2 approvals: 1 curated (cooldown 8) + 1 dynamic (cooldown 5)
+    const usedApp = new Set(state.recentApprovalIds);
     let appPool = shuffle(S.APPROVALS.filter((a) => !usedApp.has(a.id)));
-    if (appPool.length < 2) appPool = shuffle(S.APPROVALS);
-    state.approvals = appPool.slice(0, 2).map((a) => ({ ...a }));
+    if (!appPool.length) appPool = shuffle(S.APPROVALS);
+    const curatedApp = { ...appPool[0] };
+    pushCooldown(state.recentApprovalIds, curatedApp.id, 8);
+    state.dynamicSeq = (state.dynamicSeq || 0) + 1;
+    const dynApp = S.generateDynamicApproval(state.dynamicSeq, state.recentApprovalTplIds);
+    pushCooldown(state.recentApprovalTplIds, dynApp.tplId, 6);
+    state.approvals = [curatedApp, dynApp];
 
-    // 2 invitations
-    const invPool = shuffle(S.INVITATIONS);
-    state.invitations = invPool.slice(0, 2).map((inv) => ({ ...inv }));
+    // 2 invitations: 1 curated (cooldown 6) + 1 dynamic (cooldown 5)
+    const usedInv = new Set(state.recentInvitationIds);
+    let invPool = shuffle(S.INVITATIONS.filter((i) => !usedInv.has(i.id)));
+    if (!invPool.length) invPool = shuffle(S.INVITATIONS);
+    const curatedInv = { ...invPool[0] };
+    pushCooldown(state.recentInvitationIds, curatedInv.id, 6);
+    state.dynamicSeq = (state.dynamicSeq || 0) + 1;
+    const invKecId = D.KECAMATAN[(state.week + state.dynamicSeq) % D.KECAMATAN.length].id;
+    const dynInv = S.generateDynamicInvitation(state.dynamicSeq, invKecId, state.recentInvitationTplIds);
+    pushCooldown(state.recentInvitationTplIds, dynInv.tplId, 6);
+    state.invitations = [curatedInv, dynInv];
 
     // Check seasonal calendar event trigger for this month & year
     const dateInfo = getDateLabel(state);
@@ -165,32 +287,14 @@ BolmutSim.Engine = (function () {
       }
     }
 
-    // 2 curated + 1 contextual dynamic warganet comment
-    const wgPool = shuffle(S.WARGANET);
-    const lowKec = (state.kecamatan || []).slice().sort((a, b) => a.support - b.support)[0];
-    let ctxPost = null;
-    if (state.activeEvent) {
-      ctxPost = {
-        id: `wg_ctx_${state.week}`,
-        author: "@info_bolmut",
-        loc: "Boroko",
-        text: `Bulan ${dateInfo.month} ini ada agenda penting: "${state.activeEvent.title}". Ditunggu langkah terbaik Pemkab Bolmut!`,
-        replied: false,
-        replyText: ""
-      };
-    } else if (lowKec) {
-      ctxPost = {
-        id: `wg_ctx_${state.week}`,
-        author: `@warga_${lowKec.id.replace(/_/g, "")}`,
-        loc: lowKec.name,
-        text: `Kami di Kecamatan ${lowKec.name} berharap perhatian lebih pekan ini biar layanan makin merata se-Bolmut.`,
-        replied: false,
-        replyText: ""
-      };
-    }
-    const wgPicked = wgPool.slice(0, ctxPost ? 2 : 3).map((w) => ({ ...w, replied: false, replyText: "" }));
-    if (ctxPost) wgPicked.unshift(ctxPost);
-    state.warganet = wgPicked;
+    // 3 warganet posts: 2 reactive dynamic + 1 curated (cooldown 12)
+    const usedWg = new Set(state.recentWarganetIds);
+    let wgPool = shuffle(S.WARGANET.filter((w) => !usedWg.has(w.id)));
+    if (!wgPool.length) wgPool = shuffle(S.WARGANET);
+    const curatedWg = { ...wgPool[0], replied: false, replyText: "" };
+    pushCooldown(state.recentWarganetIds, curatedWg.id, 12);
+    const reactiveWg = S.generateReactiveWarganet(state);
+    state.warganet = [...reactiveWg, curatedWg];
     state.warganetRepliesLeft = 2;
 
     // Weekly mission
@@ -199,15 +303,19 @@ BolmutSim.Engine = (function () {
     state.weeklyMission = { ...m, progress: 0, claimed: false };
 
     state.weeklyActivitiesDone = [];
+    state.weeklyDelegationsUsed = 0;
   }
 
   function createNewGame(config) {
     const D = BolmutSim.Data;
     const name = (config.name || "").trim() || D.randomName();
     const deputyName = (config.deputyName || "").trim() || D.randomName();
+    const diffKey = DIFFICULTY_PROFILES[config.difficulty] ? config.difficulty : "realistis";
+    const prof = DIFFICULTY_PROFILES[diffKey];
 
     const state = {
       id: uid("bolmut"),
+      difficulty: diffKey,
       profile: {
         name: name,
         deputyName: deputyName,
@@ -219,21 +327,23 @@ BolmutSim.Engine = (function () {
       week: 1,
       maxDays: 5,
       daysLeft: 5,
-      kepuasan: 62,
-      kepercayaan: 64,
+      kepuasan: prof.startKepuasan,
+      kepercayaan: prof.startKepercayaan,
       stress: 18,
       integrity: 74,
       deputyCohesion: 72,
-      kasDaerah: 24.5, // Miliar Rp flexible operational pool
-      padRealized: 18.4, // Miliar Rp
-      padTarget: 95.0, // Miliar Rp (annual)
+      kasDaerah: prof.startKas, // Miliar Rp flexible operational pool
+      padRealized: 8.5, // Miliar Rp (skala realistis Bolmut ~Rp31-46 M/thn)
+      padTarget: 38.0, // Miliar Rp (annual)
       padAmbition: "wajar",
       dompet: {
         savings: 42.0, // Juta Rp
         operational: 12.5, // Juta Rp
         monthlySalary: 18.5, // Juta Rp (gaji + tunjangan jabatan/operasional simulasi)
         lhkpnDone: false,
-        sedekahCount: 0
+        sedekahCount: 0,
+        businesses: [],
+        gratificationOffer: null
       },
       kecamatan: D.KECAMATAN.map((k) => ({
         id: k.id,
@@ -284,13 +394,27 @@ BolmutSim.Engine = (function () {
       weeklyMission: null,
       weeklyActivitiesDone: [],
       recentIssueIds: [],
+      recentDynamicTplIds: [],
       recentApprovalIds: [],
+      recentApprovalTplIds: [],
+      recentInvitationIds: [],
+      recentInvitationTplIds: [],
+      recentWarganetIds: [],
       unlockedBadges: [],
       pengabdianPoints: 0,
-      version: "2.0",
+      version: "3.0",
+      sanctionLevel: 0,
+      lowPerfStreak: 0,
+      gameOver: false,
+      onboardingSeen: false,
+      opdHeads: {},
+      opdRotateCooldown: {},
       dynamicSeq: 0,
       activeEvent: null,
       handledEvents: [],
+      activeCrisis: null,
+      recentCrisisIds: [],
+      weeklyDelegationsUsed: 0,
       stats: {
         issuesResolved: 0,
         dynamicResolved: 0,
@@ -304,7 +428,10 @@ BolmutSim.Engine = (function () {
         paripurnaPassed: 0,
         wtpCount: 0,
         musimBaratHandled: 0,
-        hutBolmutCount: 0
+        hutBolmutCount: 0,
+        crisesHandled: 0,
+        rotationsDone: 0,
+        gratRejected: 0
       },
       activityLog: [],
       createdAt: new Date().toISOString(),
@@ -364,6 +491,10 @@ BolmutSim.Engine = (function () {
     if (state.stats.musimBaratHandled >= 1) unlock("bdg_musim_barat");
     if (state.stats.hutBolmutCount >= 1) unlock("bdg_hut_bolmut");
     if (state.week >= 49) unlock("bdg_year1");
+    if ((state.stats.crisesHandled || 0) >= 3) unlock("bdg_crisis_mgr");
+    if (state.difficulty !== "santai" && state.kepuasan >= 80) unlock("bdg_realistis_80");
+    if ((state.stats.rotationsDone || 0) >= 1) unlock("bdg_rotasi");
+    if ((state.stats.gratRejected || 0) >= 1) unlock("bdg_antigrat");
     return newly;
   }
 
@@ -400,7 +531,7 @@ BolmutSim.Engine = (function () {
     }
     bumpMission(state, "inspections_done", 1);
     const badges = checkBadges(state);
-    addLog(state, `Tinjau lapangan "${iss.title}" di ${iss.desa}. Pilihan terbaik terungkap.`);
+    addLog(state, `Tinjau lapangan "${iss.title}" di ${iss.desa}. Catatan analisis lapangan tersedia.`);
     saveGame(state);
     return { ok: true, msg: `Tinjauan lapangan selesai! ${iss.inspectHint}`, badges: badges };
   }
@@ -418,21 +549,48 @@ BolmutSim.Engine = (function () {
     state.kasDaerah = clampF(state.kasDaerah - ch.cost, 0, 999);
 
     const eff = ch.eff || {};
-    let bonus = 0;
+    const prof = getDifficultyProfile(state);
+    const useDim = prof.expectationDecay;
     const matchedOpd = partnerOpdId === iss.recommendedOpd;
     const opdObj = state.opds.find((o) => o.id === (partnerOpdId || iss.recommendedOpd));
-    if (matchedOpd && eff.kepuasan > 0) bonus += 2;
-    if (iss.inspected && ch.best) bonus += 3;
 
-    state.kepuasan = clamp(state.kepuasan + (eff.kepuasan || 0) + bonus, 0, 100);
-    state.kepercayaan = clamp(state.kepercayaan + (eff.kepercayaan || 0) + (bonus ? 1 : 0), 0, 100);
-    state.stress = clamp(state.stress + (eff.stres || 0), 0, 100);
+    let rawSat = eff.kepuasan || 0;
+    let rawTrust = eff.kepercayaan || 0;
+    let opdNote = "";
+
+    if (matchedOpd && rawSat > 0) {
+      if (prof.id === "realistis") {
+        if (opdObj && opdObj.kinerja >= 68) rawSat += 1;
+      } else {
+        rawSat += 2;
+        rawTrust += 1;
+      }
+    }
+    if (iss.inspected && ch.best && rawSat > 0) {
+      rawSat += prof.id === "realistis" ? 1 : 2;
+    }
+
+    // All bonuses go through diminishing returns together (closes 100% bypass loophole)
+    let satDelta = scalePositiveStat(state.kepuasan, rawSat, prof.gainScale, useDim);
+    let trustDelta = scalePositiveStat(state.kepercayaan, rawTrust, prof.gainScale, useDim);
+
+    if (prof.id === "realistis" && opdObj && opdObj.kinerja < 62 && satDelta > 0) {
+      satDelta = Math.max(0, satDelta - 1);
+      opdNote = " Eksekusi tersendat karena kinerja OPD masih rendah (<62%).";
+    }
+
+    const extraStress = (prof.id === "realistis" && ch.cost >= 1.8) ? 1 : 0;
+
+    state.kepuasan = clamp(state.kepuasan + satDelta, 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + trustDelta, 0, 100);
+    state.stress = clamp(state.stress + (eff.stres || 0) + extraStress, 0, 100);
     if (eff.pad) state.padRealized = clampF(state.padRealized + eff.pad, 0, 999);
     if (eff.sector) applySectorEffects(state, eff.sector);
 
     const k = state.kecamatan.find((x) => x.id === iss.kecamatanId);
     if (k) {
-      k.support = clamp(k.support + (eff.support || 0) + bonus, 10, 100);
+      const supDelta = scalePositiveStat(k.support, eff.support || 0, prof.gainScale + 0.15, useDim);
+      k.support = clamp(k.support + supDelta + (matchedOpd && supDelta > 0 ? 1 : 0), 10, 100);
       k.issuesHandled += 1;
     }
     if (opdObj) {
@@ -456,15 +614,15 @@ BolmutSim.Engine = (function () {
     const opdName = BolmutSim.Data.getOpd(partnerOpdId || iss.recommendedOpd).short;
     addLog(
       state,
-      `Menyelesaikan "${iss.title}" (${iss.desa}) bersama ${opdName}: ${ch.label}.`,
-      ch.best ? "accent" : (eff.kepuasan < 0 ? "bad" : "normal")
+      `Menyelesaikan "${iss.title}" (${iss.desa}) bersama ${opdName}: ${ch.label} (Kepuasan ${satDelta >= 0 ? "+" : ""}${satDelta}%).`,
+      ch.best ? "accent" : (satDelta < 0 ? "bad" : "normal")
     );
     saveGame(state);
 
     return {
       ok: true,
       best: Boolean(ch.best),
-      msg: `Keputusan diterapkan: ${ch.label}${matchedOpd ? " (Sinergi OPD tepat +bonus!)" : ""}`,
+      msg: `Keputusan diterapkan (${satDelta >= 0 ? "+" : ""}${satDelta}% kepuasan, ${trustDelta >= 0 ? "+" : ""}${trustDelta}% kepercayaan).${opdNote}`,
       badges: badges
     };
   }
@@ -472,12 +630,25 @@ BolmutSim.Engine = (function () {
   function delegateIssue(state, issueId, opdId) {
     const idx = state.activeIssues.findIndex((i) => i.id === issueId);
     if (idx < 0) return { ok: false, msg: "Isu tidak ditemukan." };
+    const prof = getDifficultyProfile(state);
+    const used = state.weeklyDelegationsUsed || 0;
+    if (used >= prof.maxDelegationsPerWeek) {
+      return { ok: false, msg: `Kuota disposisi pekan ini habis (maks. ${prof.maxDelegationsPerWeek}/pekan). Tangani langsung atau akhiri pekan.` };
+    }
+    if (prof.delegationCost > state.kasDaerah) {
+      return { ok: false, msg: `Kas operasional tidak cukup untuk disposisi (butuh Rp${prof.delegationCost.toFixed(1)} M).` };
+    }
+
     const iss = state.activeIssues[idx];
     const opd = state.opds.find((o) => o.id === opdId) || state.opds[0];
     const matched = opdId === iss.recommendedOpd;
-    const score = opd.kinerja + (matched ? 15 : -8);
-    const good = score >= 75;
+    const score = prof.id === "realistis"
+      ? opd.kinerja + (matched ? 10 : -12)
+      : opd.kinerja + (matched ? 15 : -8);
+    const good = score >= (prof.id === "realistis" ? 78 : 72);
 
+    state.weeklyDelegationsUsed = used + 1;
+    state.kasDaerah = clampF(state.kasDaerah - prof.delegationCost, 0, 999);
     state.activeIssues.splice(idx, 1);
     if (!iss.isDynamic) {
       state.recentIssueIds.unshift(iss.id);
@@ -486,26 +657,33 @@ BolmutSim.Engine = (function () {
       state.stats.dynamicResolved = (state.stats.dynamicResolved || 0) + 1;
     }
 
-    state.kepuasan = clamp(state.kepuasan + (good ? 3 : -1), 0, 100);
-    state.kepercayaan = clamp(state.kepercayaan + (good ? 2 : -1), 0, 100);
+    const satDelta = good
+      ? scalePositiveStat(state.kepuasan, prof.delegationSatGood, 1, prof.expectationDecay)
+      : (prof.id === "realistis" ? -2 : -1);
+    const trustDelta = good
+      ? scalePositiveStat(state.kepercayaan, 1, 1, prof.expectationDecay)
+      : (prof.id === "realistis" ? -2 : -1);
+
+    state.kepuasan = clamp(state.kepuasan + satDelta, 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + trustDelta, 0, 100);
     state.stress = clamp(state.stress + 1, 0, 100);
-    opd.hubungan = clamp(opd.hubungan + 2, 20, 100);
-    opd.kinerja = clamp(opd.kinerja + (matched ? 2 : 0), 30, 100);
-    applyKecSupport(state, iss.kecamatanId, good ? 3 : -1);
+    opd.hubungan = clamp(opd.hubungan + 1, 20, 100);
+    opd.kinerja = clamp(opd.kinerja + (matched ? 1 : 0), 30, 100);
+    applyKecSupport(state, iss.kecamatanId, good ? 2 : -2);
 
     state.stats.delegatedCount += 1;
     state.stats.issuesResolved += 1;
-    state.pengabdianPoints += good ? 10 : 4;
+    state.pengabdianPoints += good ? 8 : 3;
     bumpMission(state, "issues_resolved", 1);
     const badges = checkBadges(state);
 
     const opdShort = BolmutSim.Data.getOpd(opdId).short;
-    addLog(state, `Disposisi "${iss.title}" ke ${opdShort} (${good ? "berhasil baik" : "kurang optimal"}).`);
+    addLog(state, `Disposisi "${iss.title}" ke ${opdShort} (${good ? "baik" : "kurang optimal"}, ${satDelta >= 0 ? "+" : ""}${satDelta}% kepuasan).`, good ? "normal" : "bad");
     saveGame(state);
 
     return {
       ok: true,
-      msg: `Isu didisposisikan ke ${opdShort} (0 hari). Hasil: ${good ? "Ditangani dengan baik!" : "Terselesaikan, namun kurang tepat OPD."}`,
+      msg: `Disposisi ke ${opdShort} (${prof.delegationCost ? `Rp${prof.delegationCost.toFixed(1)}M` : "gratis"}). ${good ? "Berjalan cukup baik" : "Kurang optimal (tingkatkan kinerja OPD!)"} (${satDelta >= 0 ? "+" : ""}${satDelta}% kepuasan).`,
       badges: badges
     };
   }
@@ -517,8 +695,11 @@ BolmutSim.Engine = (function () {
     const eff = app.effects[action];
     if (!eff) return { ok: false, msg: "Tindakan tidak valid." };
 
-    state.kepuasan = clamp(state.kepuasan + (eff.kepuasan || 0), 0, 100);
-    state.kepercayaan = clamp(state.kepercayaan + (eff.kepercayaan || 0), 0, 100);
+    const prof = getDifficultyProfile(state);
+    const satD = scalePositiveStat(state.kepuasan, eff.kepuasan || 0, prof.approvalScale, prof.expectationDecay);
+    const trustD = scalePositiveStat(state.kepercayaan, eff.kepercayaan || 0, prof.approvalScale, prof.expectationDecay);
+    state.kepuasan = clamp(state.kepuasan + satD, 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + trustD, 0, 100);
     state.integrity = clamp(state.integrity + (eff.integritas || 0), 0, 100);
     if (eff.kas) state.kasDaerah = clampF(state.kasDaerah + eff.kas, 0, 999);
     if (eff.pad) state.padRealized = clampF(state.padRealized + eff.pad, 0, 999);
@@ -552,8 +733,9 @@ BolmutSim.Engine = (function () {
       if (state.daysLeft < 1) return { ok: false, msg: "Butuh 1 hari kerja untuk hadir langsung." };
       state.daysLeft -= 1;
       const e = inv.hadir;
-      state.kepuasan = clamp(state.kepuasan + (e.kepuasan || 0), 0, 100);
-      state.kepercayaan = clamp(state.kepercayaan + (e.kepercayaan || 0), 0, 100);
+      const prof = getDifficultyProfile(state);
+      state.kepuasan = clamp(state.kepuasan + scalePositiveStat(state.kepuasan, e.kepuasan || 0, prof.gainScale, prof.expectationDecay), 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan + scalePositiveStat(state.kepercayaan, e.kepercayaan || 0, prof.gainScale, prof.expectationDecay), 0, 100);
       state.stress = clamp(state.stress + (e.stres || 0), 0, 100);
       if (e.pad) state.padRealized = clampF(state.padRealized + e.pad, 0, 999);
       if (e.supportKec) applyKecSupport(state, e.supportKec.id, e.supportKec.val);
@@ -563,8 +745,9 @@ BolmutSim.Engine = (function () {
       addLog(state, `Hadir langsung di "${inv.title}" (${inv.loc}).`);
     } else if (mode === "wakilkan") {
       const e = inv.wakil;
-      state.kepuasan = clamp(state.kepuasan + (e.kepuasan || 0), 0, 100);
-      state.kepercayaan = clamp(state.kepercayaan + (e.kepercayaan || 0), 0, 100);
+      const prof = getDifficultyProfile(state);
+      state.kepuasan = clamp(state.kepuasan + scalePositiveStat(state.kepuasan, e.kepuasan || 0, prof.gainScale, prof.expectationDecay), 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan + scalePositiveStat(state.kepercayaan, e.kepercayaan || 0, prof.gainScale, prof.expectationDecay), 0, 100);
       state.deputyCohesion = clamp(state.deputyCohesion + (e.cohesion || 0), 0, 100);
       if (e.supportKec) applyKecSupport(state, e.supportKec.id, e.supportKec.val);
       if (e.dprdAll) state.factions.forEach((f) => { f.support = clamp(f.support + e.dprdAll, 10, 100); });
@@ -603,8 +786,10 @@ BolmutSim.Engine = (function () {
     state.weeklyActivitiesDone.push(activityId);
 
     const e = act.eff || {};
-    state.kepuasan = clamp(state.kepuasan + (e.kepuasan || 0), 0, 100);
-    state.kepercayaan = clamp(state.kepercayaan + (e.kepercayaan || 0), 0, 100);
+    const prof = getDifficultyProfile(state);
+    const rawSat = (prof.id === "realistis" && act.group === "santai") ? 0 : (e.kepuasan || 0);
+    state.kepuasan = clamp(state.kepuasan + scalePositiveStat(state.kepuasan, rawSat, prof.gainScale, prof.expectationDecay), 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + scalePositiveStat(state.kepercayaan, e.kepercayaan || 0, prof.gainScale, prof.expectationDecay), 0, 100);
     state.stress = clamp(state.stress + (e.stres || 0), 0, 100);
     if (e.cohesion) state.deputyCohesion = clamp(state.deputyCohesion + e.cohesion, 0, 100);
     if (e.pad) state.padRealized = clampF(state.padRealized + e.pad, 0, 999);
@@ -637,10 +822,11 @@ BolmutSim.Engine = (function () {
 
     post.replied = true;
     state.warganetRepliesLeft -= 1;
+    const prof = getDifficultyProfile(state);
     if (tone === "empatik") {
       post.replyText = "Terima kasih masukannya! Tim OPD terkait kami instruksikan menindaklanjuti secara terbuka.";
-      state.kepercayaan = clamp(state.kepercayaan + 3, 0, 100);
-      state.kepuasan = clamp(state.kepuasan + 2, 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan + scalePositiveStat(state.kepercayaan, prof.warganetTrust, 1, prof.expectationDecay), 0, 100);
+      state.kepuasan = clamp(state.kepuasan + prof.warganetSat, 0, 100);
       state.pengabdianPoints += 8;
     } else {
       post.replyText = "Semua program sudah sesuai jadwal anggaran. Mohon masyarakat bersabar mengikuti mekanisme.";
@@ -700,9 +886,9 @@ BolmutSim.Engine = (function () {
 
   function setPadAmbition(state, mode) {
     state.padAmbition = mode;
-    if (mode === "aman") state.padTarget = 82.0;
-    else if (mode === "wajar") state.padTarget = 95.0;
-    else state.padTarget = 112.0;
+    if (mode === "aman") state.padTarget = 32.0;
+    else if (mode === "wajar") state.padTarget = 38.0;
+    else state.padTarget = 46.0;
     saveGame(state);
   }
 
@@ -764,17 +950,18 @@ BolmutSim.Engine = (function () {
       return { ok: false, msg: `KUA-PPAS Tahun ${year} sudah disahkan di Paripurna.` };
     }
 
+    const prof = getDifficultyProfile(state);
     let yesSeats = 0;
     const breakdown = state.factions.map((f) => {
       const meta = BolmutSim.Data.FACTIONS.find((x) => x.id === f.id);
       // Alignment bonuses
       let score = f.support;
-      if (f.id === "bintang" && state.apbd.pendidikan >= 22 && state.apbd.kesehatan >= 12) score += 10;
-      if (f.id === "pesisir" && state.apbd.infrastruktur >= 42) score += 8;
-      if (f.id === "harmoni" && state.apbd.pegawai <= 24 && state.apbd.defisit <= 3) score += 10;
-      if (f.id === "kelapa" && state.apbd.infrastruktur >= 40) score += 6;
-      if (f.id === "karya" && state.apbd.lainnya >= 5) score += 6;
-      const agree = score >= 58;
+      if (f.id === "bintang" && state.apbd.pendidikan >= 22 && state.apbd.kesehatan >= 12) score += 7;
+      if (f.id === "pesisir" && state.apbd.infrastruktur >= 42) score += 6;
+      if (f.id === "harmoni" && state.apbd.pegawai <= 24 && state.apbd.defisit <= 3) score += 7;
+      if (f.id === "kelapa" && state.apbd.infrastruktur >= 40) score += 5;
+      if (f.id === "karya" && state.apbd.lainnya >= 5) score += 5;
+      const agree = score >= prof.dprdAgreeThreshold;
       if (agree) yesSeats += meta.seats;
       return { name: meta.name, seats: meta.seats, color: meta.color, agree: agree, score: score };
     });
@@ -782,13 +969,14 @@ BolmutSim.Engine = (function () {
     const passed = yesSeats >= 11; // Majority of 20 seats
     state.apbd.lastVoteResult = { year: year, yesSeats: yesSeats, noSeats: 20 - yesSeats, passed: passed, breakdown: breakdown };
     if (passed) {
+      const prof = getDifficultyProfile(state);
       state.apbd.passedYear = year;
-      state.kasDaerah = clampF(state.kasDaerah + 14.0, 0, 999);
-      state.kepuasan = clamp(state.kepuasan + 6, 0, 100);
-      state.kepercayaan = clamp(state.kepercayaan + 7, 0, 100);
+      state.kasDaerah = clampF(state.kasDaerah + prof.paripurnaKas, 0, 999);
+      state.kepuasan = clamp(state.kepuasan + scalePositiveStat(state.kepuasan, 6, prof.eventScale, prof.expectationDecay), 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan + scalePositiveStat(state.kepercayaan, 7, prof.eventScale, prof.expectationDecay), 0, 100);
       state.stats.paripurnaPassed += 1;
       state.pengabdianPoints += 60;
-      addLog(state, `Rapat Paripurna DPRD sahkan KUA-PPAS ${year} (${yesSeats}/20 kursi setuju)! Kas daerah +Rp14,0 M.`, "accent");
+      addLog(state, `Rapat Paripurna DPRD sahkan KUA-PPAS ${year} (${yesSeats}/20 kursi setuju)! Kas daerah +Rp${prof.paripurnaKas.toFixed(1)} M.`, "accent");
     } else {
       state.kepercayaan = clamp(state.kepercayaan - 5, 0, 100);
       state.stress = clamp(state.stress + 8, 0, 100);
@@ -879,8 +1067,9 @@ BolmutSim.Engine = (function () {
       state.pengabdianPoints += 30;
     }
 
-    state.kepuasan = clamp(state.kepuasan + (e.kepuasan || 0), 0, 100);
-    state.kepercayaan = clamp(state.kepercayaan + (e.kepercayaan || 0), 0, 100);
+    const prof = getDifficultyProfile(state);
+    state.kepuasan = clamp(state.kepuasan + scalePositiveStat(state.kepuasan, e.kepuasan || 0, prof.eventScale, prof.expectationDecay), 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + scalePositiveStat(state.kepercayaan, e.kepercayaan || 0, prof.eventScale, prof.expectationDecay), 0, 100);
     state.integrity = clamp(state.integrity + (e.integritas || 0), 0, 100);
     state.stress = clamp(state.stress + (e.stres || 0), 0, 100);
     if (e.pad) state.padRealized = clampF(state.padRealized + e.pad, 0, 999);
@@ -899,6 +1088,47 @@ BolmutSim.Engine = (function () {
     return { ok: true, kind: kind, msg: resultMsg, badges: badges };
   }
 
+  /* ---- Breaking Crisis Resolution ---- */
+  function resolveCrisis(state, choiceIdx) {
+    const crs = state.activeCrisis;
+    if (!crs) return { ok: false, msg: "Tidak ada krisis aktif." };
+    const ch = crs.choices[choiceIdx];
+    if (!ch) return { ok: false, msg: "Pilihan tidak valid." };
+    if (ch.days > state.daysLeft) return { ok: false, msg: `Butuh ${ch.days} hari kerja (sisa ${state.daysLeft} hari).` };
+    if (ch.cost > state.kasDaerah) return { ok: false, msg: `Kas operasional tidak cukup (butuh Rp${ch.cost.toFixed(1)} M).` };
+
+    const prof = getDifficultyProfile(state);
+    state.daysLeft -= ch.days;
+    state.kasDaerah = clampF(state.kasDaerah - ch.cost, 0, 999);
+    const e = ch.eff || {};
+
+    const satD = scalePositiveStat(state.kepuasan, e.kepuasan || 0, 1, prof.expectationDecay);
+    const trustD = scalePositiveStat(state.kepercayaan, e.kepercayaan || 0, 1, prof.expectationDecay);
+
+    state.kepuasan = clamp(state.kepuasan + satD, 0, 100);
+    state.kepercayaan = clamp(state.kepercayaan + trustD, 0, 100);
+    state.integrity = clamp(state.integrity + (e.integritas || 0), 0, 100);
+    state.stress = clamp(state.stress + (e.stres || 0), 0, 100);
+    if (e.kas) state.kasDaerah = clampF(state.kasDaerah + e.kas, 0, 999);
+    if (e.pad) state.padRealized = clampF(state.padRealized + e.pad, 0, 999);
+    if (e.allKec) state.kecamatan.forEach((k) => { k.support = clamp(k.support + e.allKec, 10, 100); });
+    if (e.dprdAll) state.factions.forEach((f) => { f.support = clamp(f.support + e.dprdAll, 10, 100); });
+    if (e.sector) applySectorEffects(state, e.sector);
+
+    state.stats.crisesHandled = (state.stats.crisesHandled || 0) + 1;
+    state.pengabdianPoints += 25;
+    if (!Array.isArray(state.recentCrisisIds)) state.recentCrisisIds = [];
+    state.recentCrisisIds.unshift(crs.id);
+    if (state.recentCrisisIds.length > 4) state.recentCrisisIds.length = 4;
+    state.activeCrisis = null;
+
+    const badges = checkBadges(state);
+    const msg = `Krisis "${crs.title}" ditangani: ${ch.label} (${satD >= 0 ? "+" : ""}${satD}% kepuasan, ${trustD >= 0 ? "+" : ""}${trustD}% kepercayaan).`;
+    addLog(state, msg, satD <= -4 || trustD <= -4 ? "bad" : "accent");
+    saveGame(state);
+    return { ok: true, kind: satD <= -4 ? "bad" : "warn", msg: msg, badges: badges };
+  }
+
   /* ---- End Week Tick ---- */
   function endWeek(state) {
     const before = {
@@ -909,15 +1139,64 @@ BolmutSim.Engine = (function () {
     };
     const notes = [];
 
+    const prof = getDifficultyProfile(state);
+
     // 1. Unresolved emergency/service issues penalty
     const unresolved = state.activeIssues.length;
     if (unresolved > 0) {
       const daruratLeft = state.activeIssues.filter((i) => i.category === "darurat").length;
-      const penSat = unresolved * 2 + daruratLeft * 2;
+      const penSat = unresolved * prof.unresolvedNormal + daruratLeft * (prof.unresolvedDarurat - prof.unresolvedNormal);
       state.kepuasan = clamp(state.kepuasan - penSat, 0, 100);
       state.kepercayaan = clamp(state.kepercayaan - Math.ceil(penSat * 0.7), 0, 100);
       notes.push(`${unresolved} isu belum tertangani (-${penSat}% kepuasan${daruratLeft ? `, termasuk ${daruratLeft} isu darurat` : ""}).`);
     }
+
+    // 1a. Unresolved breaking crisis penalty
+    if (state.activeCrisis) {
+      state.kepuasan = clamp(state.kepuasan - 7, 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan - 6, 0, 100);
+      notes.push(`🚨 Krisis "${state.activeCrisis.title}" dibiarkan berlarut (-7% kepuasan, -6% kepercayaan)!`);
+    }
+
+    // 1b. Tiered realistic expectation decay & lagging sector/kecamatan drag
+    if (prof.expectationDecay) {
+      if (state.kepuasan > 88) {
+        state.kepuasan = clamp(state.kepuasan - 6, 0, 100);
+        notes.push("Ekspektasi publik sangat tinggi (>88%): kepuasan terkoreksi alami -6%.");
+      } else if (state.kepuasan > 80) {
+        state.kepuasan = clamp(state.kepuasan - 4, 0, 100);
+        notes.push("Ekspektasi publik tinggi (>80%): kepuasan terkoreksi alami -4%.");
+      } else if (state.kepuasan > 70) {
+        state.kepuasan = clamp(state.kepuasan - 2, 0, 100);
+        notes.push("Ekspektasi warga tinggi (>70%): kepuasan terkoreksi alami -2%.");
+      }
+      const lowKec = state.kecamatan.find((k) => k.support < 48);
+      const lowSec = state.sectors.find((s) => s.value < 50);
+      if (lowKec || lowSec) {
+        state.kepuasan = clamp(state.kepuasan - 2, 0, 100);
+        if (lowKec) {
+          notes.push(`Ketimpangan wilayah: dukungan Kec. ${lowKec.name} rendah (${lowKec.support}%), kepuasan -2%.`);
+        } else {
+          const secMeta = BolmutSim.Data.SECTORS.find((x) => x.id === lowSec.id);
+          notes.push(`Sektor tertinggal: ${secMeta ? secMeta.name : lowSec.id} (${lowSec.value}/100), kepuasan -2%.`);
+        }
+      }
+      if (state.padAmbition === "ambisius") {
+        state.kepuasan = clamp(state.kepuasan - 2, 0, 100);
+        state.kasDaerah = clampF(state.kasDaerah + 0.6, 0, 999);
+        notes.push("Target PAD Ambisius: tambahan kas +Rp0,6 M, namun beban retribusi menekan kepuasan (-2%).");
+      }
+    }
+
+    // 1c. Critical DPRD watches priority sectors
+    state.factions.forEach((f) => {
+      const meta = BolmutSim.Data.FACTIONS.find((x) => x.id === f.id);
+      if (!meta || !meta.watchSector) return;
+      const sec = state.sectors.find((s) => s.id === meta.watchSector);
+      if (!sec) return;
+      if (sec.value < 55) f.support = clamp(f.support - 2, 10, 100);
+      else if (sec.value >= 72) f.support = clamp(f.support + 1, 10, 100);
+    });
 
     // 2. Staff auto-tasks
     state.staff.forEach((st) => {
@@ -938,23 +1217,58 @@ BolmutSim.Engine = (function () {
       st.semangat = clamp(st.semangat - 3, 20, 100);
     });
 
-    // 3. Weekly PAD & BUMD contribution
+    // 3. Weekly PAD & BUMD contribution (realistic Bolmut fiscal scale ~Rp32-46M/yr)
     const avgOpd = state.opds.reduce((a, b) => a + b.kinerja, 0) / state.opds.length;
-    const ambFactor = state.padAmbition === "ambisius" ? 1.15 : state.padAmbition === "aman" ? 0.9 : 1.0;
-    const weeklyPad = clampF((1.15 + (avgOpd - 60) * 0.025) * ambFactor, 0.7, 3.2);
-    const weeklyDividend = state.bumds.reduce((a, b) => a + b.dividend * 0.14, 0);
+    const ambFactor = state.padAmbition === "ambisius" ? 1.2 : state.padAmbition === "aman" ? 0.85 : 1.0;
+    const weeklyPad = clampF((0.62 + (avgOpd - 60) * 0.015) * ambFactor, 0.35, 1.8);
+    const weeklyDividend = state.bumds.reduce((a, b) => a + b.dividend * 0.08, 0);
     state.padRealized = clampF(state.padRealized + weeklyPad + weeklyDividend, 0, 999);
-    state.kasDaerah = clampF(state.kasDaerah + 2.6 + weeklyDividend * 0.8, 0, 999);
-    notes.push(`Realisasi PAD +Rp${(weeklyPad + weeklyDividend).toFixed(1)} M (termasuk dividen BUMD).`);
+    state.kasDaerah = clampF(state.kasDaerah + prof.weeklyKasBase + weeklyDividend * 0.9, 0, 999);
+    notes.push(`Realisasi PAD +Rp${(weeklyPad + weeklyDividend).toFixed(1)} M · Kas operasional +Rp${(prof.weeklyKasBase + weeklyDividend * 0.9).toFixed(1)} M.`);
 
-    // 4. Every 4 weeks: monthly salary & operational top-up
+    // 4. Every 4 weeks: monthly salary, side business income, operational top-up & gratification dilemma
     if (state.week % 4 === 0) {
-      state.dompet.savings = clampF(state.dompet.savings + state.dompet.monthlySalary * 0.55, 0, 9999);
+      const bizIds = state.dompet.businesses || [];
+      let bizIncome = 0;
+      bizIds.forEach((bid) => {
+        const meta = (BolmutSim.Data.BUSINESSES || []).find((b) => b.id === bid);
+        if (meta) bizIncome += meta.monthlyIncome;
+      });
+      const totalIn = state.dompet.monthlySalary * 0.55 + bizIncome;
+      state.dompet.savings = clampF(state.dompet.savings + totalIn, 0, 9999);
       state.dompet.operational = clampF(state.dompet.operational + 8.0, 0, 999);
-      notes.push(`Gaji bulanan masuk tabungan (+Rp${(state.dompet.monthlySalary * 0.55).toFixed(1)} jt) & dana operasional terisi ulang.`);
+      notes.push(`Gaji bulanan${bizIncome > 0 ? ` + usaha sampingan (Rp${bizIncome.toFixed(1)} jt)` : ""} masuk tabungan (+Rp${totalIn.toFixed(1)} jt) & dana operasional terisi.`);
+      if (!state.dompet.gratificationOffer && BolmutSim.Scenarios.GRATIFICATION_OFFERS) {
+        const pick = shuffle(BolmutSim.Scenarios.GRATIFICATION_OFFERS)[0];
+        if (pick) {
+          state.dompet.gratificationOffer = { ...pick };
+          notes.push(`⚠️ Tawaran gratifikasi masuk di tab Dompet: "${pick.title}".`);
+        }
+      }
     }
 
-    // 5. Advance week & check stress burnout
+    // 4b. UU 23/2014 Supervision & Sanction Ladder
+    if (state.kepuasan < 30 || state.kepercayaan < 30 || state.integrity < 40) {
+      state.lowPerfStreak = (state.lowPerfStreak || 0) + 1;
+      if (state.lowPerfStreak >= 6) {
+        state.sanctionLevel = 3;
+        state.gameOver = true;
+        notes.push("🚨 UU 23/2014 Tingkat 3: Evaluasi berat & pemberhentian sementara. Masa kepemimpinan berakhir.");
+      } else if (state.lowPerfStreak >= 4) {
+        state.sanctionLevel = 2;
+        notes.push("⚠️ UU 23/2014 Tingkat 2: Peringatan Keras Kemendagri (jatah kerja berkurang 1 hari!).");
+      } else if (state.lowPerfStreak >= 2) {
+        state.sanctionLevel = 1;
+        notes.push("⚠️ UU 23/2014 Tingkat 1: Teguran Tertulis Gubernur Sulawesi Utara.");
+      }
+    } else if (state.kepuasan >= 42 && state.kepercayaan >= 42 && state.integrity >= 52) {
+      state.lowPerfStreak = Math.max(0, (state.lowPerfStreak || 0) - 1);
+      if (state.lowPerfStreak < 2) state.sanctionLevel = 0;
+      else if (state.lowPerfStreak < 4) state.sanctionLevel = Math.min(state.sanctionLevel, 1);
+      else if (state.lowPerfStreak < 6) state.sanctionLevel = Math.min(state.sanctionLevel, 2);
+    }
+
+    // 5. Advance week & check stress burnout / sanction penalty
     state.week += 1;
     let burnout = false;
     if (state.stress >= 95) {
@@ -968,12 +1282,35 @@ BolmutSim.Engine = (function () {
     } else {
       state.daysLeft = state.maxDays;
     }
+    if (state.sanctionLevel === 2) {
+      state.daysLeft = Math.max(2, state.daysLeft - 1);
+    }
+
+    const pilkadaMilestone = state.week === 241;
+    if (pilkadaMilestone) {
+      notes.push("🗳️ Genap 1 Periode (5 Tahun)! Cek Proyeksi Elektabilitas di tab Daerah.");
+    }
 
     // Natural slight stress ease over weekend
     if (!burnout) state.stress = clamp(state.stress - 4, 0, 100);
 
     // Pick new week content
     pickWeeklyItems(state);
+
+    // Trigger Breaking News crisis periodically
+    if (!state.activeCrisis && state.week % prof.crisisInterval === 0) {
+      const recent = new Set(state.recentCrisisIds || []);
+      let cPool = shuffle(BolmutSim.Scenarios.CRISES.filter((c) => !recent.has(c.id)));
+      if (!cPool.length) cPool = shuffle(BolmutSim.Scenarios.CRISES);
+      state.activeCrisis = { ...cPool[0], weekTriggered: state.week };
+      notes.push(`🚨 Breaking News: ${state.activeCrisis.title}!`);
+      // Refresh first reactive warganet post so citizens immediately react to the breaking crisis
+      const freshWg = BolmutSim.Scenarios.generateReactiveWarganet(state);
+      if (freshWg[0] && Array.isArray(state.warganet)) {
+        state.warganet[0] = freshWg[0];
+      }
+    }
+
     const badges = checkBadges(state);
     const d = getDateLabel(state);
     addLog(state, `Memasuki Pekan ${state.week} (${d.month} ${d.year}).`, burnout ? "bad" : "accent");
@@ -990,11 +1327,121 @@ BolmutSim.Engine = (function () {
         pad: Math.round((state.padRealized - before.pad) * 10) / 10
       },
       notes: notes,
-      badges: badges
+      badges: badges,
+      gameOver: Boolean(state.gameOver),
+      pilkadaMilestone: pilkadaMilestone
     };
   }
 
+  /* ---- v3.0: OPD Rotation, Personal Businesses, Gratification & Electability ---- */
+  function rotateOpdHead(state, opdId) {
+    const o = state.opds.find((x) => x.id === opdId);
+    const info = BolmutSim.Data.getOpd(opdId);
+    if (!o) return { ok: false, msg: "OPD tidak ditemukan." };
+    if (state.daysLeft < 1) return { ok: false, msg: "Butuh 1 hari kerja untuk rotasi kepala OPD." };
+    if (state.kasDaerah < 0.6) return { ok: false, msg: "Kas operasional tidak mencukupi (butuh Rp0,6 M)." };
+    if (!state.opdRotateCooldown) state.opdRotateCooldown = {};
+    const readyWeek = state.opdRotateCooldown[opdId] || 0;
+    if (state.week < readyWeek) {
+      return { ok: false, msg: `${info.short} baru saja dirotasi. Bisa dirotasi lagi mulai Pekan ${readyWeek}.` };
+    }
+    state.daysLeft -= 1;
+    state.kasDaerah = clampF(state.kasDaerah - 0.6, 0, 999);
+    if (!state.opdHeads) state.opdHeads = {};
+    const newName = BolmutSim.Data.randomName();
+    state.opdHeads[opdId] = newName;
+    state.opdRotateCooldown[opdId] = state.week + 4;
+    o.kinerja = clamp(Math.max(o.kinerja + 14, 76), 30, 92);
+    o.hubungan = 68;
+    state.stress = clamp(state.stress + 3, 0, 100);
+    state.stats.rotationsDone = (state.stats.rotationsDone || 0) + 1;
+    state.pengabdianPoints += 15;
+    const badges = checkBadges(state);
+    addLog(state, `Rotasi Kepala ${info.short} ke ${newName} (kinerja segar ${o.kinerja}%).`, "accent");
+    saveGame(state);
+    return { ok: true, msg: `Rotasi ${info.short} selesai! Kepala baru: ${newName} (kinerja ${o.kinerja}%).`, badges: badges };
+  }
+
+  function buyBusiness(state, bizId) {
+    const biz = (BolmutSim.Data.BUSINESSES || []).find((b) => b.id === bizId);
+    if (!biz) return { ok: false, msg: "Usaha tidak ditemukan." };
+    if (!Array.isArray(state.dompet.businesses)) state.dompet.businesses = [];
+    if (state.dompet.businesses.includes(bizId)) return { ok: false, msg: "Usaha ini sudah Anda miliki." };
+    if (state.dompet.savings < biz.cost) return { ok: false, msg: `Tabungan pribadi tidak cukup (butuh Rp${biz.cost.toFixed(1)} jt).` };
+    state.dompet.savings = clampF(state.dompet.savings - biz.cost, 0, 9999);
+    state.dompet.businesses.push(bizId);
+    addLog(state, `Membuka usaha sampingan halal: ${biz.name} (+Rp${biz.monthlyIncome.toFixed(1)} jt/bulan).`);
+    saveGame(state);
+    return { ok: true, msg: `${biz.name} aktif! Pendapatan +Rp${biz.monthlyIncome.toFixed(1)} jt setiap 4 pekan.` };
+  }
+
+  function decideGratification(state, action) {
+    const offer = state.dompet && state.dompet.gratificationOffer;
+    if (!offer) return { ok: false, msg: "Tidak ada tawaran gratifikasi." };
+    state.dompet.gratificationOffer = null;
+    if (action === "tolak") {
+      state.integrity = clamp(state.integrity + 8, 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan + 5, 0, 100);
+      state.pengabdianPoints += 30;
+      state.stats.gratRejected = (state.stats.gratRejected || 0) + 1;
+      const badges = checkBadges(state);
+      const msg = `Tawaran "${offer.title}" ditolak tegas & dilaporkan! (+8% integritas, +5% kepercayaan)`;
+      addLog(state, msg, "accent");
+      saveGame(state);
+      return { ok: true, kind: "ok", msg: msg, badges: badges };
+    } else {
+      state.dompet.savings = clampF(state.dompet.savings + offer.amount, 0, 9999);
+      state.integrity = clamp(state.integrity - 20, 0, 100);
+      state.kepercayaan = clamp(state.kepercayaan - 12, 0, 100);
+      state.lowPerfStreak = (state.lowPerfStreak || 0) + 2;
+      const msg = `Anda menerima Rp${offer.amount.toFixed(1)} jt. Integritas jatuh tajam (-20%) & risiko audit meningkat!`;
+      addLog(state, msg, "bad");
+      saveGame(state);
+      return { ok: true, kind: "bad", msg: msg, badges: [] };
+    }
+  }
+
+  function getElectability(state) {
+    const avgKec = (state.kecamatan || []).reduce((a, b) => a + b.support, 0) / Math.max(1, (state.kecamatan || []).length);
+    const avgSec = (state.sectors || []).reduce((a, b) => a + b.value, 0) / Math.max(1, (state.sectors || []).length);
+    const wtpBonus = Math.min(10, ((state.stats && state.stats.wtpCount) || 0) * 5);
+    const raw = state.kepuasan * 0.35 + state.kepercayaan * 0.25 + state.integrity * 0.15 + avgKec * 0.15 + Math.min(100, avgSec + wtpBonus) * 0.10;
+    return clamp(raw, 0, 100);
+  }
+
+  function setDifficulty(state, mode) {
+    if (!state || !DIFFICULTY_PROFILES[mode]) return false;
+    state.difficulty = mode;
+    saveGame(state);
+    return true;
+  }
+
+  function exportSaveJSON(state) {
+    if (!state) return "";
+    return JSON.stringify(migrateState({ ...state }), null, 2);
+  }
+
+  function importSaveJSON(rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson);
+      if (!parsed || typeof parsed !== "object" || !parsed.profile || !parsed.profile.name || !Array.isArray(parsed.kecamatan)) {
+        return { ok: false, msg: "File backup tidak valid atau bukan simpanan Simulator Bolmut." };
+      }
+      const migrated = migrateState(parsed);
+      if (!migrated.id) migrated.id = uid("bolmut");
+      saveGame(migrated);
+      return { ok: true, state: migrated, msg: `Backup Bupati ${migrated.profile.name} berhasil dipulihkan!` };
+    } catch (_) {
+      return { ok: false, msg: "Gagal membaca file JSON backup." };
+    }
+  }
+
   return {
+    DIFFICULTY_PROFILES: DIFFICULTY_PROFILES,
+    getDifficultyProfile: getDifficultyProfile,
+    setDifficulty: setDifficulty,
+    exportSaveJSON: exportSaveJSON,
+    importSaveJSON: importSaveJSON,
     loadSaves: loadSaves,
     saveGame: saveGame,
     deleteSave: deleteSave,
@@ -1017,6 +1464,11 @@ BolmutSim.Engine = (function () {
     submitParipurna: submitParipurna,
     dompetAction: dompetAction,
     resolveSeasonalEvent: resolveSeasonalEvent,
+    resolveCrisis: resolveCrisis,
+    rotateOpdHead: rotateOpdHead,
+    buyBusiness: buyBusiness,
+    decideGratification: decideGratification,
+    getElectability: getElectability,
     migrateState: migrateState,
     endWeek: endWeek
   };

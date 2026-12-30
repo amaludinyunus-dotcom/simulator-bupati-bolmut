@@ -1,16 +1,29 @@
 /* =====================================================================
    Simulator Pemkab Bolaang Mongondow Utara
-   Web Audio Synthesizer (Zero External Files)
+   Web Audio Synthesizer: SFX + Optional Ambient Background Music
    ===================================================================== */
 window.BolmutSim = window.BolmutSim || {};
 
 BolmutSim.Sound = (function () {
   const MUTE_KEY = "bolmut_sim_muted_v1";
+  const MUSIC_KEY = "bolmut_sim_music_v1";
   let ctx = null;
   let muted = false;
+  let musicOn = false;
+  let musicTimer = null;
+  let noteStep = 0;
+
+  // Soft coastal pentatonic melody (C major pentatonic)
+  const CHORD_NOTES = [
+    [261.63, 329.63, 392.0],
+    [220.0, 261.63, 329.63],
+    [293.66, 392.0, 440.0],
+    [196.0, 246.94, 293.66]
+  ];
 
   try {
     muted = localStorage.getItem(MUTE_KEY) === "1";
+    musicOn = localStorage.getItem(MUSIC_KEY) === "1";
   } catch (_) {}
 
   function ensureCtx() {
@@ -46,6 +59,30 @@ BolmutSim.Sound = (function () {
     osc.stop(now + duration + 0.02);
   }
 
+  function playAmbientChord() {
+    if (muted || !musicOn) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const chord = CHORD_NOTES[noteStep % CHORD_NOTES.length];
+    noteStep += 1;
+    chord.forEach((f, idx) => {
+      tone(f, 2.4, "sine", 0.016, idx * 0.22);
+    });
+    // Gentle top chime
+    tone(chord[2] * 2, 1.3, "triangle", 0.01, 0.85);
+  }
+
+  function syncMusicLoop() {
+    if (musicTimer) {
+      clearInterval(musicTimer);
+      musicTimer = null;
+    }
+    if (musicOn && !muted) {
+      playAmbientChord();
+      musicTimer = setInterval(playAmbientChord, 3200);
+    }
+  }
+
   return {
     isMuted: function () {
       return muted;
@@ -55,10 +92,29 @@ BolmutSim.Sound = (function () {
       try {
         localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
       } catch (_) {}
+      syncMusicLoop();
       if (!muted) {
         this.click();
       }
       return muted;
+    },
+    isMusicOn: function () {
+      return musicOn;
+    },
+    toggleMusic: function () {
+      musicOn = !musicOn;
+      try {
+        localStorage.setItem(MUSIC_KEY, musicOn ? "1" : "0");
+      } catch (_) {}
+      if (musicOn && muted) {
+        muted = false;
+        try { localStorage.setItem(MUTE_KEY, "0"); } catch (_) {}
+      }
+      syncMusicLoop();
+      return musicOn;
+    },
+    startMusicIfEnabled: function () {
+      if (musicOn && !muted && !musicTimer) syncMusicLoop();
     },
     click: function () {
       tone(540, 0.06, "triangle", 0.055, 0, 420);

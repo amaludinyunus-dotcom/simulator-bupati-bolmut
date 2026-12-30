@@ -25,18 +25,47 @@ BolmutSim.UI = (function () {
   let activeTab = "meja";
   let opdSearch = "";
   let opdCatFilter = "semua";
+  let desaSearch = "";
   let mapExpanded = false;
+  let mapCollapsedMobile = false;
   let highlightedKecId = null;
 
   // Landing setup draft
   let draft = {
-    name: "Hendra Mokodongan",
-    deputyName: "Siti Korompot",
+    name: "Aldy",
+    deputyName: "Dedi",
     style: "pria_peci",
     skinTone: "sawo",
     glasses: false,
+    difficulty: "realistis",
     photoDataUrl: null
   };
+
+  function compressImageFile(file, maxSize, callback) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = maxSize || 180;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        try {
+          callback(canvas.toDataURL("image/jpeg", 0.78));
+        } catch (_) {
+          callback(ev.target.result);
+        }
+      };
+      img.onerror = () => callback(ev.target.result);
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
 
   function getTheme() {
     try {
@@ -161,9 +190,10 @@ BolmutSim.UI = (function () {
     const savesHtml = saves.length
       ? saves.map((sv) => {
           const d = BolmutSim.Engine.getDateLabel(sv);
+          const diffLbl = BolmutSim.Engine.getDifficultyProfile(sv).label;
           return `<div class="save-slot-item">
             <div class="save-slot-meta">
-              <div class="save-slot-name">Bupati ${esc(sv.profile.name)}</div>
+              <div class="save-slot-name">Bupati ${esc(sv.profile.name)} <span class="tag ${sv.difficulty === "santai" ? "tag-ok" : "tag-warn"}" style="margin-left:4px; font-size:9.5px;">${diffLbl}</span></div>
               <div class="save-slot-sub">${d.label} · Kepuasan ${sv.kepuasan}% · Trust ${sv.kepercayaan}%</div>
             </div>
             <div style="display:flex; gap:6px;">
@@ -195,7 +225,7 @@ BolmutSim.UI = (function () {
               <span class="landing-pill">🏡 106 Desa &amp; 1 Kelurahan</span>
               <span class="landing-pill">🏢 25 OPD</span>
               <span class="landing-pill">🏛️ DPRD 20 Kursi</span>
-              <span class="landing-pill" style="background:rgba(217,155,38,0.32); border-color:#f6cd6c;">✨ Update v2.0</span>
+              <span class="landing-pill" style="background:rgba(217,155,38,0.32); border-color:#f6cd6c;">✨ Update v3.0</span>
             </div>
           </div>
 
@@ -226,14 +256,14 @@ BolmutSim.UI = (function () {
                   <div class="form-field">
                     <label for="input-bupati-name">Nama Bupati</label>
                     <div class="input-row">
-                      <input id="input-bupati-name" class="input" type="text" maxlength="40" value="${esc(draft.name)}" placeholder="Contoh: Hendra Mokodongan"/>
+                      <input id="input-bupati-name" class="input" type="text" maxlength="40" value="${esc(draft.name)}" placeholder="Contoh: Aldy"/>
                       <button type="button" class="btn btn-outline btn-sm" id="btn-rand-bupati" title="Acak nama">🎲</button>
                     </div>
                   </div>
                   <div class="form-field">
                     <label for="input-wakil-name">Nama Wakil Bupati</label>
                     <div class="input-row">
-                      <input id="input-wakil-name" class="input" type="text" maxlength="40" value="${esc(draft.deputyName)}" placeholder="Contoh: Siti Korompot"/>
+                      <input id="input-wakil-name" class="input" type="text" maxlength="40" value="${esc(draft.deputyName)}" placeholder="Contoh: Dedi"/>
                       <button type="button" class="btn btn-outline btn-sm" id="btn-rand-wakil" title="Acak nama">🎲</button>
                     </div>
                   </div>
@@ -251,6 +281,18 @@ BolmutSim.UI = (function () {
                         <input type="checkbox" id="chk-draft-glasses" ${draft.glasses ? "checked" : ""}/>
                         Kacamata
                       </label>
+                    </div>
+                  </div>
+                  <div class="form-field full">
+                    <label>Tingkat Kesulitan</label>
+                    <div class="avatar-controls-row" style="gap:6px;">
+                      <button type="button" class="chip-btn ${draft.difficulty === "realistis" ? "active" : ""}" data-draft-diff="realistis">⚖️ Realistis (Rekomendasi)</button>
+                      <button type="button" class="chip-btn ${draft.difficulty === "santai" ? "active" : ""}" data-draft-diff="santai">🌴 Santai</button>
+                    </div>
+                    <div id="draft-diff-desc" style="font-size:11px; color:var(--text-soft); margin-top:2px;">
+                      ${draft.difficulty === "realistis"
+                        ? "Kas lebih ketat, kepuasan bertahap &amp; ada ekspektasi publik (mirip Surakarta)."
+                        : "Kas lebih lega, bantuan tanda ⭐ otomatis saat tinjau lapangan."}
                     </div>
                   </div>
                 </div>
@@ -323,12 +365,25 @@ BolmutSim.UI = (function () {
     document.getElementById("draft-photo-input").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        draft.photoDataUrl = ev.target.result;
+      compressImageFile(file, 180, (dataUrl) => {
+        draft.photoDataUrl = dataUrl;
+        toast("Foto berhasil dikompres & dipasang!", "ok");
         renderLanding();
-      };
-      reader.readAsDataURL(file);
+      });
+    });
+
+    root.querySelectorAll("[data-draft-diff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        draft.difficulty = btn.getAttribute("data-draft-diff");
+        root.querySelectorAll("[data-draft-diff]").forEach((b) => b.classList.toggle("active", b === btn));
+        const desc = document.getElementById("draft-diff-desc");
+        if (desc) {
+          desc.textContent = draft.difficulty === "realistis"
+            ? "Kas lebih ketat, kepuasan bertahap & ada ekspektasi publik (mirip Surakarta)."
+            : "Kas lebih lega, bantuan tanda ⭐ otomatis saat tinjau lapangan.";
+        }
+        BolmutSim.Sound.click();
+      });
     });
 
     const clearPhotoBtn = document.getElementById("btn-clear-photo");
@@ -345,7 +400,9 @@ BolmutSim.UI = (function () {
       activeTab = "meja";
       mapExpanded = false;
       renderGameShell();
+      BolmutSim.Sound.startMusicIfEnabled();
       toast(`Selamat bertugas, Bupati ${appState.profile.name}!`, "ok");
+      if (!appState.onboardingSeen) openOnboardingModal();
     });
 
     root.querySelectorAll("[data-load-save]").forEach((btn) => {
@@ -390,8 +447,12 @@ BolmutSim.UI = (function () {
     const A = BolmutSim.Avatars;
 
     root.innerHTML = `
-      <div class="game-screen ${mapExpanded ? "map-expanded" : ""}" id="game-screen">
+      <div class="game-screen ${mapExpanded ? "map-expanded" : ""} ${mapCollapsedMobile ? "map-collapsed" : ""}" id="game-screen">
         <header class="topbar pattern-bg" id="game-topbar"></header>
+        <div class="mobile-map-toggle-bar">
+          <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">Peta 2D Bolmut</span>
+          <button class="btn btn-xs btn-soft" id="btn-mobile-map-toggle">${mapCollapsedMobile ? "🗺️ Tampilkan Peta" : "🗺️ Sembunyikan Peta"}</button>
+        </div>
         <div class="game-body">
           <section class="map-pane" id="map-pane">
             <div class="map-header-badge">
@@ -462,6 +523,15 @@ BolmutSim.UI = (function () {
       e.currentTarget.textContent = m ? "🔇" : "🔊";
     });
     document.getElementById("btn-map-help").addEventListener("click", () => { BolmutSim.Sound.click(); openHelpModal(); });
+    const mobToggle = document.getElementById("btn-mobile-map-toggle");
+    if (mobToggle) {
+      mobToggle.addEventListener("click", () => {
+        mapCollapsedMobile = !mapCollapsedMobile;
+        document.getElementById("game-screen").classList.toggle("map-collapsed", mapCollapsedMobile);
+        mobToggle.textContent = mapCollapsedMobile ? "🗺️ Tampilkan Peta" : "🗺️ Sembunyikan Peta";
+        BolmutSim.Sound.click();
+      });
+    }
 
     mountMap();
     refreshAll();
@@ -527,7 +597,7 @@ BolmutSim.UI = (function () {
         <div class="topbar-avatar">${A.portraitSVG({ ...appState.profile, uniform: "bupati" })}</div>
         <div class="topbar-identity">
           <div class="topbar-name">${esc(appState.profile.name)}</div>
-          <div class="topbar-role">Bupati Bolmut · Boroko</div>
+          <div class="topbar-role">Bupati Bolmut · ${BolmutSim.Engine.getDifficultyProfile(appState).label}</div>
         </div>
       </div>
 
@@ -553,10 +623,12 @@ BolmutSim.UI = (function () {
       </div>`;
 
     document.getElementById("btn-end-week").addEventListener("click", () => {
+      if (appState.gameOver) { openGameOverModal(); return; }
       const res = BolmutSim.Engine.endWeek(appState);
       BolmutSim.Sound.weekEnd();
       refreshAll();
-      openWeekRecapModal(res);
+      if (res.gameOver) openGameOverModal();
+      else openWeekRecapModal(res);
       celebrateBadges(res.badges);
     });
 
@@ -624,6 +696,10 @@ BolmutSim.UI = (function () {
     const A = BolmutSim.Avatars;
     const m = appState.weeklyMission;
 
+    const prof = BolmutSim.Engine.getDifficultyProfile(appState);
+    const delLeft = Math.max(0, prof.maxDelegationsPerWeek - (appState.weeklyDelegationsUsed || 0));
+    const delLbl = prof.delegationCost > 0 ? `Rp${prof.delegationCost.toFixed(1)}M · sisa ${delLeft}` : `0 hari · sisa ${delLeft}`;
+
     const issuesHtml = appState.activeIssues.length
       ? appState.activeIssues.map((iss) => {
           const k = BolmutSim.Data.getKecamatan(iss.kecamatanId);
@@ -642,7 +718,7 @@ BolmutSim.UI = (function () {
             <p class="issue-summary">${esc(iss.summary)}</p>
             <div class="issue-actions">
               <button class="btn btn-sm btn-primary" data-open-issue="${iss.id}">Tangani langsung</button>
-              <button class="btn btn-sm btn-outline" data-quick-delegate="${iss.id}">Disposisi ke ${esc(opd.short)} (0 hari)</button>
+              <button class="btn btn-sm btn-outline" data-quick-delegate="${iss.id}" ${delLeft <= 0 || appState.kasDaerah < prof.delegationCost ? "disabled" : ""}>Disposisi ke ${esc(opd.short)} (${delLbl})</button>
             </div>
           </div>`;
         }).join("")
@@ -719,6 +795,18 @@ BolmutSim.UI = (function () {
         </div>
       </div>
 
+      ${appState.activeCrisis ? `<div class="crisis-banner">
+        <div class="event-banner-left">
+          <div class="crisis-banner-icon">${appState.activeCrisis.icon}</div>
+          <div>
+            <div class="crisis-banner-kicker">🚨 Breaking News · ${esc(appState.activeCrisis.tag)}</div>
+            <div class="crisis-banner-title">${esc(appState.activeCrisis.title)}</div>
+            <div class="crisis-banner-sub">${esc(appState.activeCrisis.summary)}</div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-danger" id="btn-open-crisis" style="flex-shrink:0;">Tangani Krisis</button>
+      </div>` : ""}
+
       ${appState.activeEvent ? `<div class="event-banner">
         <div class="event-banner-left">
           <div class="event-banner-icon">${appState.activeEvent.icon}</div>
@@ -766,6 +854,10 @@ BolmutSim.UI = (function () {
   }
 
   function bindMeja() {
+    const crsBtn = document.getElementById("btn-open-crisis");
+    if (crsBtn) {
+      crsBtn.addEventListener("click", () => openCrisisModal());
+    }
     const evtBtn = document.getElementById("btn-open-event");
     if (evtBtn) {
       evtBtn.addEventListener("click", () => openEventModal());
@@ -785,6 +877,7 @@ BolmutSim.UI = (function () {
         const iss = appState.activeIssues.find((i) => i.id === id);
         if (!iss) return;
         const res = BolmutSim.Engine.delegateIssue(appState, id, iss.recommendedOpd);
+        if (!res.ok) { toast(res.msg, "warn"); BolmutSim.Sound.warn(); return; }
         BolmutSim.Sound.stamp();
         toast(res.msg, "ok");
         celebrateBadges(res.badges);
@@ -880,11 +973,19 @@ BolmutSim.UI = (function () {
   function viewWilayah() {
     const D = BolmutSim.Data;
     const avgSup = Math.round(appState.kecamatan.reduce((a, b) => a + b.support, 0) / appState.kecamatan.length);
+    const q = desaSearch.trim().toLowerCase();
+    const totalDesaCount = D.KECAMATAN.reduce((a, k) => a + (k.desas ? k.desas.length : 0), 0);
+
     const cards = D.KECAMATAN.map((k) => {
       const st = appState.kecamatan.find((x) => x.id === k.id);
       const sup = st ? st.support : k.initialSupport;
       const cnt = appState.activeIssues.filter((i) => i.kecamatanId === k.id).length;
       const isHi = highlightedKecId === k.id;
+      const allDesas = k.desas || [];
+      const matchedDesas = q ? allDesas.filter((d) => d.name.toLowerCase().includes(q)) : allDesas;
+      if (q && !matchedDesas.length && !k.name.toLowerCase().includes(q)) return "";
+      const desaList = (q ? matchedDesas : allDesas);
+
       return `<div class="card" style="${isHi ? "border:2px solid var(--accent); background:var(--accent-soft);" : ""}">
         <div class="card-title-row" style="margin-bottom:6px">
           <h3>${k.isCountyCapital ? "⭐ " : ""}Kec. ${esc(k.name)}</h3>
@@ -895,28 +996,44 @@ BolmutSim.UI = (function () {
           <strong>Ibu kota:</strong> ${esc(k.capital)} · <strong>${k.desaCount} desa${k.kelCount ? `, ${k.kelCount} kelurahan` : ""}</strong> · ${cnt} isu aktif
         </div>
         <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">${esc(k.character)}</div>
-        <div style="font-size:11.5px; margin-bottom:8px;"><strong>Prioritas:</strong> ${esc(k.priority)}</div>
-        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
-          ${k.sampleDesa.map((d) => `<span class="tag tag-neutral">${esc(d)}</span>`).join("")}
-        </div>
-        <button class="btn btn-xs btn-soft" data-focus-kec="${k.id}">🔍 Sorot di Peta</button>
+        <div style="font-size:11.5px; margin-bottom:6px;"><strong>Prioritas:</strong> ${esc(k.priority)}</div>
+        <details class="desa-details" ${q ? "open" : ""}>
+          <summary>📋 Daftar lengkap ${desaList.length} desa/kelurahan</summary>
+          <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
+            ${desaList.map((d) => `<span class="tag ${q && d.name.toLowerCase().includes(q) ? "tag-ok" : "tag-neutral"}">${esc(d.name)}</span>`).join("")}
+          </div>
+        </details>
+        <button class="btn btn-xs btn-soft" data-focus-kec="${k.id}" style="margin-top:4px;">🔍 Sorot di Peta</button>
       </div>`;
-    }).join("");
+    }).join("") || `<div class="empty-state">Nama desa atau kecamatan tidak ditemukan.</div>`;
 
     return `
       <div class="section-header">
         <h2>Wilayah Administratif Bolmut</h2>
-        <p>Total 6 kecamatan, 106 desa, dan 1 kelurahan (Kelurahan Bintauna) di sepanjang pesisir utara Sulawesi.</p>
+        <p>Daftar lengkap 6 kecamatan, 106 desa, dan 1 kelurahan (Kelurahan Bintauna) di pesisir utara Sulawesi.</p>
       </div>
       <div class="grid-3" style="margin-bottom:12px">
         <div class="kpi-card"><div class="kpi-label">Kecamatan</div><div class="kpi-value">6</div><div class="kpi-sub">Ibu kota: Boroko</div></div>
-        <div class="kpi-card"><div class="kpi-label">Desa &amp; Kelurahan</div><div class="kpi-value">107</div><div class="kpi-sub">106 desa · 1 kelurahan</div></div>
+        <div class="kpi-card"><div class="kpi-label">Desa &amp; Kelurahan</div><div class="kpi-value">${totalDesaCount}</div><div class="kpi-sub">106 desa · 1 kelurahan</div></div>
         <div class="kpi-card"><div class="kpi-label">Rata-rata Dukungan</div><div class="kpi-value">${avgSup}%</div><div class="kpi-sub">Seluruh Bolmut</div></div>
       </div>
-      ${cards}`;
+      <div class="filter-bar">
+        <input class="input" id="desa-search-input" type="search" placeholder="Cari nama desa / kelurahan (misal: Ampeng Sembeka, Vahuta, Tanjung Labou)..." value="${esc(desaSearch)}"/>
+      </div>
+      <div id="wilayah-cards-container">${cards}</div>`;
   }
 
   function bindWilayah() {
+    const inp = document.getElementById("desa-search-input");
+    if (inp) {
+      inp.addEventListener("input", (e) => {
+        desaSearch = e.target.value;
+        const pos = inp.selectionStart;
+        renderWorkspace();
+        const nextInp = document.getElementById("desa-search-input");
+        if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch (_) {} }
+      });
+    }
     document.querySelectorAll("[data-focus-kec]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-focus-kec");
@@ -941,6 +1058,9 @@ BolmutSim.UI = (function () {
 
     return filtered.map((o) => {
       const st = appState.opds.find((x) => x.id === o.id) || o;
+      const headName = (appState.opdHeads && appState.opdHeads[o.id]) || o.head;
+      const rotReady = (appState.opdRotateCooldown && appState.opdRotateCooldown[o.id]) || 0;
+      const rotDisabled = appState.daysLeft < 1 || appState.kasDaerah < 0.6 || appState.week < rotReady;
       return `<div class="item-row" style="flex-direction:column; align-items:stretch; gap:8px;">
         <div style="display:flex; align-items:center; gap:10px;">
           <div class="item-avatar">${BolmutSim.Avatars.portraitSVG({ style: o.style, skinTone: o.skinTone, uniform: "asn" })}</div>
@@ -949,7 +1069,7 @@ BolmutSim.UI = (function () {
               <strong style="font-size:13px; color:var(--primary);">${esc(o.name)}</strong>
               <span class="tag tag-neutral">${esc(o.category)}</span>
             </div>
-            <div style="font-size:11.5px; color:var(--text-muted);">Kepala: ${esc(o.head)}</div>
+            <div style="font-size:11.5px; color:var(--text-muted);">Kepala: ${esc(headName)}${appState.opdHeads && appState.opdHeads[o.id] ? ` <span class="tag tag-ok" style="font-size:9.5px;">Baru</span>` : ""}</div>
           </div>
         </div>
         <div class="grid-2" style="gap:10px;">
@@ -965,6 +1085,7 @@ BolmutSim.UI = (function () {
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-xs btn-primary" data-opd-act="${o.id}|evaluasi" ${appState.daysLeft < 1 ? "disabled" : ""}>Evaluasi tegas (1 hari, +7 kinerja)</button>
           <button class="btn btn-xs btn-soft" data-opd-act="${o.id}|koordinasi" ${appState.daysLeft < 1 ? "disabled" : ""}>Koordinasi akrab (1 hari, +9 hubungan)</button>
+          <button class="btn btn-xs btn-outline" data-opd-rotate="${o.id}" ${rotDisabled ? "disabled" : ""}>${appState.week < rotReady ? `Rotasi (Pekan ${rotReady})` : "🔄 Rotasi Kadis (1 hari · Rp0,6M)"}</button>
         </div>
       </div>`;
     }).join("") || `<div class="empty-state">OPD tidak ditemukan.</div>`;
@@ -994,6 +1115,16 @@ BolmutSim.UI = (function () {
         if (!res.ok) { toast(res.msg, "warn"); return; }
         BolmutSim.Sound.chime();
         toast(res.msg, "ok");
+        refreshAll();
+      });
+    });
+    document.querySelectorAll("[data-opd-rotate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = BolmutSim.Engine.rotateOpdHead(appState, btn.getAttribute("data-opd-rotate"));
+        if (!res.ok) { toast(res.msg, "warn"); BolmutSim.Sound.warn(); return; }
+        BolmutSim.Sound.stamp();
+        toast(res.msg, "ok");
+        celebrateBadges(res.badges);
         refreshAll();
       });
     });
@@ -1119,9 +1250,9 @@ BolmutSim.UI = (function () {
         <div class="progress-track" style="height:12px; margin-bottom:12px;"><div class="progress-fill ok" style="width:${pct}%"></div></div>
         <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Pilih tingkat ambisi target PAD:</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="chip-btn ${appState.padAmbition === "aman" ? "active" : ""}" data-pad-amb="aman">Aman (Rp82 M)</button>
-          <button class="chip-btn ${appState.padAmbition === "wajar" ? "active" : ""}" data-pad-amb="wajar">Wajar (Rp95 M)</button>
-          <button class="chip-btn ${appState.padAmbition === "ambisius" ? "active" : ""}" data-pad-amb="ambisius">Ambisius (Rp112 M)</button>
+          <button class="chip-btn ${appState.padAmbition === "aman" ? "active" : ""}" data-pad-amb="aman">Aman (Rp32 M)</button>
+          <button class="chip-btn ${appState.padAmbition === "wajar" ? "active" : ""}" data-pad-amb="wajar">Wajar (Rp38 M)</button>
+          <button class="chip-btn ${appState.padAmbition === "ambisius" ? "active" : ""}" data-pad-amb="ambisius">Ambisius (Rp46 M · -2%/pekan)</button>
         </div>
       </div>
       <div class="group-heading">🏢 BUMD &amp; Unit Usaha Daerah</div>
@@ -1313,7 +1444,10 @@ BolmutSim.UI = (function () {
       <div class="post-card">
         <div class="post-head">
           <span class="post-author">${esc(w.author)}</span>
-          <span class="tag tag-neutral">📍 ${esc(w.loc)}</span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            ${w.isReactive ? `<span class="tag tag-warn">Terkini</span>` : ""}
+            <span class="tag tag-neutral">📍 ${esc(w.loc)}</span>
+          </div>
         </div>
         <p class="post-text">“${esc(w.text)}”</p>
         ${w.replied
@@ -1355,16 +1489,46 @@ BolmutSim.UI = (function () {
      ===================================================================== */
   function viewDompet() {
     const dm = appState.dompet;
+    const owned = dm.businesses || [];
+    const grat = dm.gratificationOffer;
+    const bizHtml = (BolmutSim.Data.BUSINESSES || []).map((b) => {
+      const has = owned.includes(b.id);
+      return `<div class="card" style="margin-bottom:8px;">
+        <div class="card-title-row" style="margin-bottom:4px;">
+          <h3>${b.icon} ${esc(b.name)}</h3>
+          <span class="tag ${has ? "tag-ok" : "tag-neutral"}">${has ? "✓ Aktif" : `Modal Rp${b.cost.toFixed(1)} jt`}</span>
+        </div>
+        <p style="margin:0 0 8px; font-size:12px; color:var(--text-muted);">${esc(b.desc)}</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:12px; font-weight:700;">Penghasilan: +Rp${b.monthlyIncome.toFixed(1)} jt / 4 pekan</span>
+          <button class="btn btn-xs ${has ? "btn-outline" : "btn-primary"}" data-buy-biz="${b.id}" ${(has || dm.savings < b.cost) ? "disabled" : ""}>${has ? "Sudah Dimiliki" : "Buka Usaha"}</button>
+        </div>
+      </div>`;
+    }).join("");
+
     return `
       <div class="section-header">
         <h2>Dompet &amp; Kepatuhan Pribadi</h2>
-        <p>Pisahkan keuangan pribadi dari kas daerah. Pelaporan LHKPN meningkatkan kepercayaan publik.</p>
+        <p>Pisahkan keuangan pribadi dari kas daerah. Kelola usaha halal &amp; jaga integritas dari gratifikasi.</p>
       </div>
       <div class="grid-3" style="margin-bottom:12px;">
         <div class="kpi-card"><div class="kpi-label">Tabungan Pribadi</div><div class="kpi-value">Rp${dm.savings.toFixed(1)}jt</div><div class="kpi-sub">Simulasi aset lancar</div></div>
         <div class="kpi-card"><div class="kpi-label">Dana Operasional</div><div class="kpi-value">Rp${dm.operational.toFixed(1)}jt</div><div class="kpi-sub">Untuk apresiasi staf</div></div>
         <div class="kpi-card"><div class="kpi-label">Gaji &amp; Tunjangan</div><div class="kpi-value">Rp${dm.monthlySalary.toFixed(1)}jt</div><div class="kpi-sub">Masuk tiap 4 pekan</div></div>
       </div>
+
+      ${grat ? `<div class="grat-banner">
+        <div class="card-title-row" style="margin-bottom:4px;">
+          <h3 style="color:#8f1d1d;">⚠️ Dilema Integritas: ${esc(grat.title)}</h3>
+          <span class="tag tag-bad">Rp${grat.amount.toFixed(1)} jt</span>
+        </div>
+        <div style="font-size:11.5px; color:#6b2222; margin-bottom:4px;">Dari: <strong>${esc(grat.sender)}</strong></div>
+        <p style="margin:0 0 10px; font-size:12px; color:#541a1a;">${esc(grat.summary)}</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-xs btn-primary" data-grat-act="tolak">🚫 Tolak &amp; Laporkan (+integritas)</button>
+          <button class="btn btn-xs btn-danger" data-grat-act="terima">Terima Diam-Diam (+Rp${grat.amount.toFixed(1)} jt, risiko berat)</button>
+        </div>
+      </div>` : ""}
 
       <div class="card">
         <div class="card-title-row"><h3>📋 Kepatuhan LHKPN</h3><span class="tag ${dm.lhkpnDone ? "tag-ok" : "tag-warn"}">${dm.lhkpnDone ? "✓ Sudah lapor" : "Belum lapor"}</span></div>
@@ -1376,7 +1540,10 @@ BolmutSim.UI = (function () {
         <div class="card-title-row"><h3>🤲 Sedekah &amp; Aksi Sosial Pribadi</h3><span class="tag tag-neutral">${dm.sedekahCount}× tersalurkan</span></div>
         <p style="margin:0 0 10px; font-size:12px; color:var(--text-muted);">Salurkan bantuan pribadi bagi anak yatim &amp; warga membutuhkan di sekitar Boroko (-Rp2,0 jt tabungan, -6 stres, +2% kepercayaan).</p>
         <button class="btn btn-sm btn-accent" id="btn-dompet-sedekah" ${dm.savings < 2 ? "disabled" : ""}>Salurkan Sedekah (Rp2,0 jt)</button>
-      </div>`;
+      </div>
+
+      <div class="group-heading">💼 Usaha Sampingan Halal (Pribadi)</div>
+      ${bizHtml}`;
   }
 
   function bindDompet() {
@@ -1395,6 +1562,26 @@ BolmutSim.UI = (function () {
       toast(res.msg, "ok");
       celebrateBadges(res.badges);
       refreshAll();
+    });
+    document.querySelectorAll("[data-buy-biz]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = BolmutSim.Engine.buyBusiness(appState, btn.getAttribute("data-buy-biz"));
+        if (!res.ok) { toast(res.msg, "warn"); return; }
+        BolmutSim.Sound.success();
+        toast(res.msg, "ok");
+        refreshAll();
+      });
+    });
+    document.querySelectorAll("[data-grat-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = BolmutSim.Engine.decideGratification(appState, btn.getAttribute("data-grat-act"));
+        if (!res.ok) { toast(res.msg, "warn"); return; }
+        if (res.kind === "bad") BolmutSim.Sound.warn();
+        else BolmutSim.Sound.success();
+        toast(res.msg, res.kind === "bad" ? "bad" : "ok");
+        celebrateBadges(res.badges);
+        refreshAll();
+      });
     });
   }
 
@@ -1469,6 +1656,14 @@ BolmutSim.UI = (function () {
     }).join("");
 
     const avgSector = Math.round(appState.sectors.reduce((a, b) => a + b.value, 0) / appState.sectors.length);
+    const elec = BolmutSim.Engine.getElectability(appState);
+    const sl = appState.sanctionLevel || 0;
+    const slLabels = [
+      "Aman — Tata kelola stabil",
+      "Tingkat 1 — Teguran Tertulis Gubernur",
+      "Tingkat 2 — Peringatan Keras Kemendagri (-1 hari kerja)",
+      "Tingkat 3 — Pemberhentian Sementara"
+    ];
     const logsHtml = appState.activityLog.map((l) => `
       <div class="log-item ${l.kind}">
         <small>${esc(l.time)}</small>
@@ -1478,7 +1673,19 @@ BolmutSim.UI = (function () {
     return `
       <div class="section-header">
         <h2>Indeks Kabupaten Bolmut</h2>
-        <p>Pantau 10 indeks pembangunan sektor serta rekam jejak keputusan sejak pelantikan.</p>
+        <p>Pantau 10 indeks pembangunan sektor, pengawasan UU 23/2014, serta proyeksi elektabilitas.</p>
+      </div>
+      <div class="card sanction-card lvl-${sl}">
+        <div class="card-title-row" style="margin-bottom:4px;">
+          <h3>⚖️ Status Pengawasan UU 23/2014</h3>
+          <span class="tag ${sl === 0 ? "tag-ok" : sl === 1 ? "tag-warn" : "tag-bad"}">${sl === 0 ? "Normal" : `Sanksi Lv.${sl}`}</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${slLabels[sl]} (streak rendah: ${appState.lowPerfStreak || 0}/6 pekan)</div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; margin-bottom:4px;">
+          <span>🗳️ Proyeksi Elektabilitas Periode 2</span>
+          <span>${elec}%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill ${barClass(elec)}" style="width:${elec}%"></div></div>
       </div>
       <div class="grid-3" style="margin-bottom:12px;">
         <div class="kpi-card"><div class="kpi-label">Indeks Rata-rata</div><div class="kpi-value">${avgSector}</div><div class="kpi-sub">Dari 10 sektor</div></div>
@@ -1505,9 +1712,10 @@ BolmutSim.UI = (function () {
         `<option value="${o.id}" ${selectedOpd === o.id ? "selected" : ""}>${esc(o.short)} — ${esc(o.name)}${o.id === iss.recommendedOpd ? " (Saran)" : ""}</option>`
       ).join("");
 
+      const prof = BolmutSim.Engine.getDifficultyProfile(appState);
       const choicesHtml = iss.choices.map((ch, idx) => {
         const disabled = ch.days > appState.daysLeft || ch.cost > appState.kasDaerah;
-        const isBestHint = iss.inspected && ch.best;
+        const isBestHint = iss.inspected && ch.best && prof.showBestStar;
         return `<button class="choice-card ${isBestHint ? "best-hint" : ""}" data-choose="${idx}" ${disabled ? "disabled" : ""}>
           <div class="choice-card-top">
             <span>${isBestHint ? "⭐ " : ""}${esc(ch.label)}</span>
@@ -1588,6 +1796,7 @@ BolmutSim.UI = (function () {
       if (delBtn) {
         delBtn.addEventListener("click", () => {
           const res = BolmutSim.Engine.delegateIssue(appState, issueId, selectedOpd);
+          if (!res.ok) { toast(res.msg, "warn"); BolmutSim.Sound.warn(); return; }
           BolmutSim.Sound.stamp();
           closeModal();
           toast(res.msg, "ok");
@@ -1645,9 +1854,99 @@ BolmutSim.UI = (function () {
     document.getElementById("btn-pari-ok").addEventListener("click", closeModal);
   }
 
+  function downloadReportPNG() {
+    const lv = BolmutSim.Scenarios.getLevel(appState.pengabdianPoints);
+    const d = BolmutSim.Engine.getDateLabel(appState);
+    const elec = BolmutSim.Engine.getElectability(appState);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const c = canvas.getContext("2d");
+
+    // Emerald gradient background
+    const g = c.createLinearGradient(0, 0, 1080, 1080);
+    g.addColorStop(0, "#0f4c3a");
+    g.addColorStop(0.65, "#0a3528");
+    g.addColorStop(1, "#062119");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 1080, 1080);
+
+    // Decorative gold border
+    c.strokeStyle = "#d99b26";
+    c.lineWidth = 14;
+    c.strokeRect(36, 36, 1008, 1008);
+    c.strokeStyle = "rgba(247,213,116,0.4)";
+    c.lineWidth = 3;
+    c.strokeRect(56, 56, 968, 968);
+
+    // Header text
+    c.fillStyle = "#f7d574";
+    c.font = "bold 26px sans-serif";
+    c.textAlign = "center";
+    c.fillText("KARTU RIWAYAT KEPEMIMPINAN", 540, 128);
+    c.fillStyle = "#ffffff";
+    c.font = "800 44px sans-serif";
+    c.fillText("Bupati " + appState.profile.name, 540, 198);
+    c.fillStyle = "rgba(255,255,255,0.85)";
+    c.font = "600 24px sans-serif";
+    c.fillText(`Kab. Bolaang Mongondow Utara · ${d.label}`, 540, 242);
+    c.fillStyle = "#f7d574";
+    c.font = "700 24px sans-serif";
+    c.fillText(`Level ${lv.current.level}: ${lv.current.title} (${appState.pengabdianPoints} poin)`, 540, 286);
+
+    // KPI grid
+    const items = [
+      ["Kepuasan Warga", `${appState.kepuasan}%`],
+      ["Kepercayaan Publik", `${appState.kepercayaan}%`],
+      ["Integritas", `${appState.integrity}%`],
+      ["Elektabilitas", `${elec}%`],
+      ["Isu Tuntas", `${appState.stats.issuesResolved}`],
+      ["Realisasi PAD", `Rp${appState.padRealized.toFixed(1)}M`],
+      ["Opini BPK", `${appState.stats.wtpCount || 0}× WTP`],
+      ["Lencana", `${appState.unlockedBadges.length}/${BolmutSim.Scenarios.BADGES.length}`]
+    ];
+    items.forEach((it, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = 96 + col * 462;
+      const y = 344 + row * 142;
+      c.fillStyle = "rgba(255,255,255,0.1)";
+      c.fillRect(x, y, 426, 118);
+      c.strokeStyle = "rgba(247,213,116,0.45)";
+      c.lineWidth = 2;
+      c.strokeRect(x, y, 426, 118);
+      c.fillStyle = "#f7d574";
+      c.font = "800 44px sans-serif";
+      c.fillText(it[1], x + 213, y + 62);
+      c.fillStyle = "rgba(255,255,255,0.88)";
+      c.font = "600 20px sans-serif";
+      c.fillText(it[0], x + 213, y + 96);
+    });
+
+    // Motto footer
+    c.fillStyle = "#f7d574";
+    c.font = "italic 600 24px sans-serif";
+    c.fillText("“Mototompiaan, Mototabian, bo Mototanoban”", 540, 956);
+    c.fillStyle = "rgba(255,255,255,0.6)";
+    c.font = "500 18px sans-serif";
+    c.fillText(`Simulator Pemkab Bolaang Mongondow Utara v3.0 · Mode ${BolmutSim.Engine.getDifficultyProfile(appState).label}`, 540, 994);
+
+    const url = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    const safeName = appState.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    a.href = url;
+    a.download = `rapor-bupati-${safeName}-pekan${appState.week}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    BolmutSim.Sound.success();
+    toast("Gambar rapor PNG siap dibagikan ke medsos!", "ok");
+  }
+
   function openReportModal() {
     const lv = BolmutSim.Scenarios.getLevel(appState.pengabdianPoints);
     const d = BolmutSim.Engine.getDateLabel(appState);
+    const elec = BolmutSim.Engine.getElectability(appState);
     const body = `
       <div class="report-card">
         <div style="display:flex; align-items:center; gap:14px;">
@@ -1662,6 +1961,7 @@ BolmutSim.UI = (function () {
         <div class="report-stats">
           <div class="report-stat"><strong>${appState.kepuasan}%</strong><span>Kepuasan Warga</span></div>
           <div class="report-stat"><strong>${appState.kepercayaan}%</strong><span>Kepercayaan</span></div>
+          <div class="report-stat"><strong>${elec}%</strong><span>Elektabilitas</span></div>
           <div class="report-stat"><strong>${appState.integrity}%</strong><span>Integritas</span></div>
           <div class="report-stat"><strong>${appState.stats.issuesResolved}</strong><span>Isu Tuntas</span></div>
           <div class="report-stat"><strong>${appState.stats.wtpCount || 0}× WTP</strong><span>Opini BPK</span></div>
@@ -1670,8 +1970,47 @@ BolmutSim.UI = (function () {
         </div>
       </div>`;
     openModal("📜 Rapor Kepemimpinan Bolmut", "Kabupaten Bolaang Mongondow Utara · Boroko", body,
-      `<button class="btn btn-primary" id="btn-rep-ok">Tutup</button>`);
+      `<button class="btn btn-accent" id="btn-rep-png">🖼️ Unduh Gambar Rapor (.png)</button>
+       <button class="btn btn-primary" id="btn-rep-ok">Tutup</button>`);
+    document.getElementById("btn-rep-png").addEventListener("click", downloadReportPNG);
     document.getElementById("btn-rep-ok").addEventListener("click", closeModal);
+  }
+
+  function openOnboardingModal() {
+    openModal(
+      "👋 Selamat Datang di Kantor Bupati Boroko!",
+      `Panduan singkat hari pertama Bupati ${esc(appState.profile.name)}`,
+      `<div class="tip-banner">Anda memimpin <strong>6 kecamatan, 106 desa &amp; 1 kelurahan</strong> dengan <strong>5 hari kerja per pekan</strong>.</div>
+       <ul style="margin:0; padding-left:18px; font-size:12.5px; color:var(--text-muted); display:grid; gap:6px;">
+         <li><strong>Klik pin berwarna</strong> di peta 2D kiri (atau tombol <em>Tangani langsung</em>) untuk menyelesaikan masalah warga.</li>
+         <li>Gunakan <strong>Tinjau lapangan dulu</strong> untuk analisis mendalam sebelum memilih kebijakan.</li>
+         <li>Pantau <strong>DPRD 20 kursi</strong> &amp; sahkan APBD lewat Rapat Paripurna, lalu jaga integritas dari berkas rawan &amp; gratifikasi!</li>
+         <li>Di akhir pekan, tekan <strong>Akhiri pekan</strong>. Jaga <em>Stres</em> &lt; 85 dan hindari sanksi <strong>UU 23/2014</strong>.</li>
+       </ul>`,
+      `<button class="btn btn-primary" id="btn-onboard-go">Siap Bertugas!</button>`
+    );
+    document.getElementById("btn-onboard-go").addEventListener("click", () => {
+      appState.onboardingSeen = true;
+      BolmutSim.Engine.saveGame(appState);
+      BolmutSim.Sound.chime();
+      closeModal();
+    });
+  }
+
+  function openGameOverModal() {
+    openModal(
+      "🚨 Evaluasi Akhir — Pemberhentian Sementara",
+      "Sanksi Administratif UU 23/2014 Tingkat 3",
+      `<p style="font-size:13px;">Kinerja pemerintahan atau integritas berada di bawah ambang aman terlalu lama. Anda dapat mengunduh Kartu Riwayat Kepemimpinan untuk evaluasi atau memulai pemerintahan baru dari awal.</p>`,
+      `<button class="btn btn-accent" id="btn-go-png">🖼️ Unduh Rapor (.png)</button>
+       <button class="btn btn-primary" id="btn-go-new">Mulai Baru</button>`
+    );
+    document.getElementById("btn-go-png").addEventListener("click", downloadReportPNG);
+    document.getElementById("btn-go-new").addEventListener("click", () => {
+      closeModal();
+      appState = null;
+      renderLanding();
+    });
   }
 
   function openThemeModal() {
@@ -1708,9 +2047,13 @@ BolmutSim.UI = (function () {
     const body = `
       <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
         <div class="avatar-frame" style="width:62px; height:62px;">${BolmutSim.Avatars.portraitSVG({ ...appState.profile, uniform: "bupati" })}</div>
-        <div>
+        <div style="flex:1;">
           <strong style="font-size:15px; color:var(--primary);">Bupati ${esc(appState.profile.name)}</strong>
           <div style="font-size:12px; color:var(--text-muted);">Pekan ${appState.week} · Wakil: ${esc(appState.profile.deputyName)}</div>
+          <label class="btn btn-xs btn-outline" style="cursor:pointer; margin-top:4px;">
+            📷 Ganti Foto
+            <input type="file" id="input-menu-photo" accept="image/*" class="hidden"/>
+          </label>
         </div>
       </div>
 
@@ -1730,15 +2073,44 @@ BolmutSim.UI = (function () {
         </button>
       </div>
 
+      <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:6px;">⚖️ Tingkat Kesulitan</div>
+      <div class="avatar-controls-row" style="margin-bottom:14px;">
+        <button class="chip-btn ${appState.difficulty !== "santai" ? "active" : ""}" data-menu-diff="realistis">⚖️ Realistis</button>
+        <button class="chip-btn ${appState.difficulty === "santai" ? "active" : ""}" data-menu-diff="santai">🌴 Santai</button>
+      </div>
+
       <div style="display:grid; gap:8px;">
-        <button class="btn btn-outline btn-block" id="btn-menu-sound">${BolmutSim.Sound.isMuted() ? "🔇 Aktifkan Suara" : "🔊 Matikan Suara"}</button>
-        <button class="btn btn-soft btn-block" id="btn-menu-report">📜 Lihat Kartu Riwayat Kepemimpinan</button>
+        <button class="btn btn-outline btn-block" id="btn-menu-sound">${BolmutSim.Sound.isMuted() ? "🔇 Aktifkan Efek Suara" : "🔊 Matikan Efek Suara"}</button>
+        <button class="btn btn-outline btn-block" id="btn-menu-music">${BolmutSim.Sound.isMusicOn() ? "🎵 Matikan Musik Latar" : "🎶 Aktifkan Musik Latar Santai"}</button>
+        <button class="btn btn-soft btn-block" id="btn-menu-report">📜 Lihat &amp; Unduh Rapor (.png)</button>
+        <button class="btn btn-outline btn-block" id="btn-menu-export">💾 Unduh Backup Save (.json)</button>
+        <label class="btn btn-outline btn-block" style="cursor:pointer;">
+          📂 Impor Backup Save (.json)
+          <input type="file" id="input-menu-import" accept=".json,application/json" class="hidden"/>
+        </label>
         <button class="btn btn-soft btn-block" id="btn-menu-help">📖 Cara Bermain</button>
         <button class="btn btn-outline btn-block" id="btn-menu-home">🏠 Simpan &amp; Kembali ke Halaman Muka</button>
       </div>`;
 
-    openModal("⚙️ Menu Permainan · v2.0", "Progres permainan tersimpan otomatis di browser ini (kompatibel simpanan v1).", body,
+    openModal("⚙️ Menu Permainan · v3.0", "Progres tersimpan otomatis di browser ini (kompatibel simpanan v1–v2.3).", body,
       `<button class="btn btn-primary" id="btn-menu-close">Lanjut Bermain</button>`);
+
+    document.getElementById("input-menu-photo").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 180, (dataUrl) => {
+        appState.profile.photoDataUrl = dataUrl;
+        BolmutSim.Engine.saveGame(appState);
+        toast("Foto profil berhasil diperbarui!", "ok");
+        refreshAll();
+        openMenuModal();
+      });
+    });
+    document.getElementById("btn-menu-music").addEventListener("click", () => {
+      const on = BolmutSim.Sound.toggleMusic();
+      toast(on ? "Musik latar santai diaktifkan." : "Musik latar dimatikan.", "ok");
+      openMenuModal();
+    });
 
     document.querySelectorAll("[data-menu-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1746,6 +2118,46 @@ BolmutSim.UI = (function () {
         BolmutSim.Sound.click();
         openMenuModal();
       });
+    });
+    document.querySelectorAll("[data-menu-diff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-menu-diff");
+        BolmutSim.Engine.setDifficulty(appState, mode);
+        BolmutSim.Sound.click();
+        toast(`Mode kesulitan diubah ke ${BolmutSim.Engine.getDifficultyProfile(appState).label}.`, "ok");
+        refreshAll();
+        openMenuModal();
+      });
+    });
+    document.getElementById("btn-menu-export").addEventListener("click", () => {
+      const json = BolmutSim.Engine.exportSaveJSON(appState);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName = appState.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      a.href = url;
+      a.download = `backup-bolmut-${safeName}-pekan${appState.week}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      BolmutSim.Sound.chime();
+      toast("File backup JSON berhasil diunduh!", "ok");
+    });
+    document.getElementById("input-menu-import").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const res = BolmutSim.Engine.importSaveJSON(ev.target.result);
+        if (!res.ok) { toast(res.msg, "bad"); BolmutSim.Sound.warn(); return; }
+        appState = res.state;
+        BolmutSim.Sound.success();
+        closeModal();
+        refreshAll();
+        toast(res.msg, "ok");
+      };
+      reader.readAsText(file);
     });
     document.getElementById("btn-menu-sound").addEventListener("click", () => {
       BolmutSim.Sound.toggleMute();
@@ -1762,6 +2174,48 @@ BolmutSim.UI = (function () {
       renderLanding();
     });
     document.getElementById("btn-menu-close").addEventListener("click", closeModal);
+  }
+
+  function openCrisisModal() {
+    const crs = appState.activeCrisis;
+    if (!crs) return;
+    const choicesHtml = crs.choices.map((ch, idx) => {
+      const disabled = ch.days > appState.daysLeft || ch.cost > appState.kasDaerah;
+      return `<button class="choice-card" data-crs-choose="${idx}" ${disabled ? "disabled" : ""}>
+        <div class="choice-card-top">
+          <span>${esc(ch.label)}</span>
+          <span class="tag ${ch.days === 0 ? "tag-ok" : "tag-neutral"}">${ch.days} hari</span>
+        </div>
+        <div class="choice-card-desc">${esc(ch.desc)}</div>
+        <div class="choice-card-tags">
+          <span class="tag tag-neutral">Kas Rp${ch.cost.toFixed(1)} M</span>
+          ${ch.eff && ch.eff.kas ? `<span class="tag tag-ok">Tambahan kas +Rp${ch.eff.kas.toFixed(1)} M</span>` : ""}
+        </div>
+      </button>`;
+    }).join("");
+
+    openModal(
+      `🚨 ${esc(crs.title)}`,
+      `${esc(crs.tag)} · Sisa ${appState.daysLeft} hari · Kas Rp${appState.kasDaerah.toFixed(1)} M`,
+      `<div class="tip-banner" style="background:var(--danger-soft); border-color:#e5a5a5; border-left-color:var(--danger); color:#6e1a1a;"><strong>Peringatan:</strong> Jika tidak ditangani hingga akhir pekan, krisis ini menurunkan kepuasan (-7%) dan kepercayaan (-6%).</div>
+       <p style="margin:0 0 12px; font-size:13px;">${esc(crs.summary)}</p>${choicesHtml}`,
+      `<button class="btn btn-ghost" id="btn-crs-later">Nanti saja</button>`,
+      true
+    );
+
+    document.querySelectorAll("[data-crs-choose]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = BolmutSim.Engine.resolveCrisis(appState, Number(btn.getAttribute("data-crs-choose")));
+        if (!res.ok) { toast(res.msg, "warn"); BolmutSim.Sound.warn(); return; }
+        if (res.kind === "bad") BolmutSim.Sound.warn();
+        else BolmutSim.Sound.stamp();
+        closeModal();
+        toast(res.msg, res.kind === "bad" ? "bad" : "warn");
+        celebrateBadges(res.badges);
+        refreshAll();
+      });
+    });
+    document.getElementById("btn-crs-later").addEventListener("click", closeModal);
   }
 
   function openEventModal() {
